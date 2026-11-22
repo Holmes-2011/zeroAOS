@@ -2,7 +2,7 @@
 
 这个目录按版本存放 zeroAOS 的**源码 + 上游原始压缩包 + 测试结果**，一个版本一个文件夹。
 
-当前版本是 `v0.25.1/`；工程根目录只放 `README.md` 和 `LICENSE`，其余目录是历史版本快照。
+当前版本是 `v0.26-persist/`；工程根目录只放 `README.md` 和 `LICENSE`，其余目录是历史版本快照。
 
 ---
 
@@ -44,11 +44,12 @@
 | `v0.23-agent/` | —（本地新增） | 宿主侧 Agent 循环 + 可插拔后端 | 齐全 | **pc 166/166；Agent 脚本后端全部通过；桌面模式可调用** | ✅ 上一版快照 |
 | `v0.24-api/` | —（本地新增） | 图形终端 + HTTP 管理 API + MCP | 齐全 | **内核 166/166；API 18/18；MCP 14/14；GUI 3/3** | ✅ 上一版快照 |
 | `v0.25-settings/` | —（本地新增） | 设置 app + 桌面应用化 + 观感：内核 10 键设置表 / `settings` 命令与工具；设置 app 四页签（主题 / 开发者 / API / 控件）、桌面小部件（RTC 时钟 / 系统状态）；Terminal / Settings 变成桌面图标（单击启动、`x` 关闭）；渐变+网格+柔光背景、圆角图标与窗口、柔化阴影、渐变任务栏；长按图标 450ms 拖动、16px 吸附 | 齐全 | **pc 182/182；q35 171/171；2MB 178/178；1GB 182/182；q35 4GB 171/171；486 174/174；GUI 18/18；API 18/18；MCP 14/14** | ✅ 上一版快照 |
-| `v0.25.1/` | —（本地优化版） | 内核扩容 + 设置键盘导航 + 时钟 24h / 时区：`KERNEL_SECTORS` 256 → 384（内核上限 128 KB → 192 KB）；`keyboard.c` 把方向键以 0x81~0x84 放进字符缓冲区，设置 app 键盘导航（←/→ 切页签、↑/↓ 选行、回车/空格切值、`r` 恢复默认、Tab 换页、ESC 关窗，鼠标保留）；时钟控件按 `clock_24h` / `clock_tz` 显示（12 / 24 小时制、7 个固定时区、跨天自动进位），设置键 10 → 12 | 齐全 | **pc 182/182；q35 171/171；2MB 178/178；1GB 182/182；q35 4GB 171/171；486 174/174；GUI 21/21；API 18/18；MCP 14/14** | ✅ **当前版本** |
+| `v0.25.1/` | —（本地优化版） | 内核扩容 + 设置键盘导航 + 时钟 24h / 时区：`KERNEL_SECTORS` 256 → 384（内核上限 128 KB → 192 KB）；`keyboard.c` 把方向键以 0x81~0x84 放进字符缓冲区，设置 app 键盘导航（←/→ 切页签、↑/↓ 选行、回车/空格切值、`r` 恢复默认、Tab 换页、ESC 关窗，鼠标保留）；时钟控件按 `clock_24h` / `clock_tz` 显示（12 / 24 小时制、7 个固定时区、跨天自动进位），设置键 10 → 12 | 齐全 | **pc 182/182；q35 171/171；2MB 178/178；1GB 182/182；q35 4GB 171/171；486 174/174；GUI 21/21；API 18/18；MCP 14/14** | ✅ 上一版快照 |
+| `v0.26-persist/` | —（本地新增） | 持久化第一版：ATA PIO 写盘 + 启动盘 LBA 1000 配置扇区——`ata.c` 加 `WRITE SECTORS`（`0x30` / 扩展 `0x34`）+ `FLUSH CACHE`（`0xE7`）；`blockdev.c` / `.h` 加 `write` 指针、`blockdev_write()` / `blockdev_writable()`；新增 `persist.c` / `persist.h`（magic `"zeroAOS1"` + version + checksum + 12 个设置值 + 2 个图标坐标，共 512 B）；开机 `persist_init()` 读回、`settings_restore()` 恢复（不记事件、不触发保存），进桌面恢复图标坐标；`settings_set()` / `settings_reset()` / 拖完图标后落盘；没有可写启动盘或校验不通过时静默退回内存模式。审计日志落盘与完整文件系统留 v0.27 | 齐全 | **pc 182/182；q35 171/171；2MB 178/178；1GB 182/182；q35 4GB 171/171；486 174/174；GUI 21/21；持久化 7/7；API 18/18；MCP 14/14** | ✅ **当前版本** |
 | `experiments/` | — | 不属于版本线的独立实验 | — | — | — |
 
 > **目录约定**：仓库根目录只有 `README.md` 和 `LICENSE`，**所有源码都在 `versions/` 下**。
-> 当前版本是 `versions/v0.25.1/` —— 要编译就进这个目录跑 `make`。
+> 当前版本是 `versions/v0.26-persist/` —— 要编译就进这个目录跑 `make`。
 > 其余目录是历史版本快照，用来追溯每一版改了什么、测过什么。
 
 > **关于版本号**：上游 README 里写的 v0.1 是"清屏+停机、无任何输出"，
@@ -92,7 +93,8 @@
 | `boot-test.log` / `bridge-test.log` | `./test-boot.sh` 跑完留下的串口日志与协议日志 |
 | `TEST-RESULTS.md` | 该版本的测试记录：改了什么、测了什么、结论如何、证据文件在哪 |
 
-> 当前版本（`v0.25.1/`）请直接 `cd versions/v0.25.1 && make && ./test-boot.sh`。
+> 当前版本（`v0.26-persist/`）请直接 `cd versions/v0.26-persist && make && ./test-boot.sh`；
+> 持久化本身另跑 `./test-persist.sh`（同一块盘两次启动）。
 
 ---
 
@@ -122,6 +124,7 @@
 - [`v0.24-api/TEST-RESULTS.md`](v0.24-api/TEST-RESULTS.md)
 - [`v0.25-settings/TEST-RESULTS.md`](v0.25-settings/TEST-RESULTS.md)
 - [`v0.25.1/TEST-RESULTS.md`](v0.25.1/TEST-RESULTS.md)
+- [`v0.26-persist/TEST-RESULTS.md`](v0.26-persist/TEST-RESULTS.md)
 - [`experiments/TEST-RESULTS.md`](experiments/TEST-RESULTS.md)
 
 ---
