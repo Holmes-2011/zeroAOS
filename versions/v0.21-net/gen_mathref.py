@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # gen_mathref.py —— 生成 mathref.h：数学函数的参考值（用 Python 的双精度 math 库算）
 # 用法：python3 gen_mathref.py > mathref.h
-# mathtest 命令拿 zeroOS 自己算出的单精度结果和这里比，报告最大误差
+# mathtest 命令拿 zeroAOS 自己算出的单精度结果和这里比，报告最大误差
 import math, struct
 
 def f32(x):   # 先把输入舍入成 float，参考值按"这个 float 输入"来算，比较才公平

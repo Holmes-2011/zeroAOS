@@ -86,8 +86,8 @@ case "$MACHINE" in
     *)  ATA=no ;;      # q35 的硬盘接在 AHCI 上，ATA 驱动找不到它们
 esac
 
-# 串口日志里 "zeroOS> " 提示符出现了几次 = 命令行已经处理完几行
-prompts() { grep -o "zeroOS> " "$LOG" 2>/dev/null | wc -l | tr -d ' '; }
+# 串口日志里 "zeroAOS> " 提示符出现了几次 = 命令行已经处理完几行
+prompts() { grep -o "zeroAOS> " "$LOG" 2>/dev/null | wc -l | tr -d ' '; }
 
 # 等某个条件成立，最多等 TIMEOUT 秒
 wait_until() {
@@ -195,7 +195,7 @@ feed_monitor() {
     wait_until 'in_log "discarded 3 queued keystroke"'
     sleep 0.3
     echo "sendkey n"
-    wait_until '[ "$(prompts)" -gt "$(grep -c "zeroOS> sleep" "$LOG")" ]'
+    wait_until '[ "$(prompts)" -gt "$(grep -c "zeroAOS> sleep" "$LOG")" ]'
     sleep 0.3
     confirm_and_answer "devmode on" y
     confirm_and_answer "tool inject_fault heap_leak" y
@@ -215,7 +215,7 @@ feed_monitor() {
     done
     type_text "echo clean"
     type_text "tool stack_check"
-    # echo Hi, zeroOS! —— 中间故意多敲一个 x 再退格删掉；覆盖 Shift、符号、空格、退格
+    # echo Hi, zeroAOS! —— 中间故意多敲一个 x 再退格删掉；覆盖 Shift、符号、空格、退格
     type_line e c h o spc shift-h i comma spc z e r x backspace o shift-o shift-s shift-1
     type_line f o o
     echo "pmemsave 0xb8000 4000 screen-0.bin"       # 这时 echo / foo 的输出还在屏幕上
@@ -386,7 +386,7 @@ check "devmode off 后系统级工具再次被拒绝" "[ \"\$(grep -c 'inject_fa
 check "审计日志记下了拒绝和放行" \
       "grep -qE '^  [0-9.]+s shell def clear_events +destructive +denied_by_user' '$LOG' && grep -qE '^  [0-9.]+s shell dev inject_fault +system +ok +heap_leak' '$LOG' && grep -qE '^  [0-9.]+s shell def inject_fault +system +denied_by_policy' '$LOG'"
 check "事件日志里有 tool call denied 和 developer mode" "in_log 'tool call denied' && in_log 'developer mode a=0x00000001'"
-check "Ctrl / Alt 组合键和特殊键不漏字符（echo clean 原样执行）" "grep -qx 'zeroOS> echo clean' '$LOG' && grep -qx 'clean' '$LOG'"
+check "Ctrl / Alt 组合键和特殊键不漏字符（echo clean 原样执行）" "grep -qx 'zeroAOS> echo clean' '$LOG' && grep -qx 'clean' '$LOG'"
 check "stack_check: 哨兵完好、水位合理" "grep -qE '^stack_check -> ok: ok size=16384 high_water=[0-9]+ free_min=[0-9]+' '$LOG'"
 # 遥测流的每一行都必须独占一行：行中间不能出现 "T," 或 "TH,"（v0.13.2 修的粘连问题）
 check "遥测流没有和控制台文字粘连" "! grep -qE '.+T(H)?,[0-9a-z_]+,' '$LOG'"
@@ -464,7 +464,7 @@ if [ "$CLOCK" = tsc ]; then
 else
     check "telstream: 没有 TSC 时空闲时间恒为 0（${IDLE:-?}）" "[ \"${IDLE:-x}\" = 0.00 ]"
 fi
-check "echo + Shift/符号/退格: Hi, zeroOS!" "grep -qx 'Hi, zeroOS!' '$LOG'"
+check "echo + Shift/符号/退格: Hi, zeroAOS!" "grep -qx 'Hi, zeroAOS!' '$LOG'"
 check "未知命令报错" "in_log \"unknown command: foo (type 'help')\""
 
 # ---- 屏幕（显存）----
@@ -475,11 +475,11 @@ if [ -f screen-0.bin ] && [ -f screen-1.bin ] && [ -f screen-2.bin ]; then
     echo "---- 屏幕（clear 之前）----"
     cat screen-1.txt
     echo "---------------------------"
-    check "屏幕上有命令输出 Hi, zeroOS!" "grep -qx 'Hi, zeroOS!' screen-0.txt"
+    check "屏幕上有命令输出 Hi, zeroAOS!" "grep -qx 'Hi, zeroAOS!' screen-0.txt"
     check "屏幕上有未知命令提示" "grep -qF 'unknown command: foo' screen-0.txt"
-    check "写满一屏后上滚：最后一行是提示符" "[ \"\$(sed -n 25p screen-1.txt)\" = 'zeroOS>' ]"
-    check "写满一屏后上滚：欢迎语已滚出屏幕" "! grep -qF 'zeroOS v0.8' screen-1.txt"
-    check "clear 后第一行是提示符" "[ \"\$(sed -n 1p screen-2.txt)\" = 'zeroOS>' ]"
+    check "写满一屏后上滚：最后一行是提示符" "[ \"\$(sed -n 25p screen-1.txt)\" = 'zeroAOS>' ]"
+    check "写满一屏后上滚：欢迎语已滚出屏幕" "! grep -qF 'zeroAOS v0.8' screen-1.txt"
+    check "clear 后第一行是提示符" "[ \"\$(sed -n 1p screen-2.txt)\" = 'zeroAOS>' ]"
     check "clear 后其余 24 行都是空的" "[ -z \"\$(sed -n '2,25p' screen-2.txt | tr -d '[:space:]')\" ]"
 else
     check "拿到了显存快照" "false"

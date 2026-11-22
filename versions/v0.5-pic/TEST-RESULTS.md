@@ -32,10 +32,10 @@
 ### ① 基本启动 ✅
 
 ```
-zeroOS kernel v0.5: entered protected mode, kmain() started
-zeroOS kernel v0.5: IDT installed, CPU exceptions now caught
-zeroOS kernel v0.5: PIC remapped to 32-47, all IRQs masked
-zeroOS kernel v0.5: screen cleared, entering halt loop
+zeroAOS kernel v0.5: entered protected mode, kmain() started
+zeroAOS kernel v0.5: IDT installed, CPU exceptions now caught
+zeroAOS kernel v0.5: PIC remapped to 32-47, all IRQs masked
+zeroAOS kernel v0.5: screen cleared, entering halt loop
 ```
 
 四行全部出现，`pc` 和 `q35` 两种机型都通过。

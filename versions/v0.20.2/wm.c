@@ -17,7 +17,7 @@ struct win {
 };
 
 static struct win wins[2] = {
-    {  90,  86, 400, 230, "About zeroOS", 0x002F6BD8, 1 },
+    {  90,  86, 400, 230, "About zeroAOS", 0x002F6BD8, 1 },
     { 560, 180, 380, 240, "Mouse & Windows", 0x003A8C7A, 1 },
 };
 static int focus = 1;
@@ -48,7 +48,7 @@ static void draw_taskbar(void) {
     int i;
     gfx_fill_rect(0, GFX_HEIGHT - TASKBAR_H, GFX_WIDTH, TASKBAR_H, 0x00161B22);
     gfx_fill_rect(0, GFX_HEIGHT - TASKBAR_H, GFX_WIDTH, 1, 0x00343D4A);
-    gfx_text_at(10, GFX_HEIGHT - TASKBAR_H + 6, "zeroOS v0.20.2", 0x00E6E9EE, 0x00161B22);
+    gfx_text_at(10, GFX_HEIGHT - TASKBAR_H + 6, "zeroAOS v0.20.2", 0x00E6E9EE, 0x00161B22);
 
     /* 每个窗口一个任务栏按钮 */
     for (i = 0; i < 2; i++) {

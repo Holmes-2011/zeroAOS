@@ -42,7 +42,7 @@
 
 ```
 powering off...
-zeroOS: shutdown requested, writing ACPI PM1a_CNT
+zeroAOS: shutdown requested, writing ACPI PM1a_CNT
 ```
 
 判定标准是 **QEMU 进程在脚本发 `quit` 之前自己退出**，不是日志里有没有某一行——

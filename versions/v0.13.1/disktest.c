@@ -58,7 +58,7 @@ static void fill_pattern(unsigned long long lba, unsigned int *w) {
     unsigned int x = (lo ^ (hi * 0x9E3779B9U)) * 2654435761U + 1;
     int i;
     if (x == 0) x = 1;
-    memcpy(w, "zeroOSdk", 8);
+    memcpy(w, "zeroAOSdk", 8);
     w[2] = lo;
     w[3] = hi;
     for (i = 0; i < 124; i++) {

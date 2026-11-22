@@ -1,7 +1,7 @@
-zeroOS kernel v0.6.1: entered protected mode, kmain() started
-zeroOS kernel v0.6.1: IDT installed, CPU exceptions now caught
-zeroOS kernel v0.6.1: PIT at 100 Hz, IRQ0 enabled
-zeroOS kernel v0.6.1: screen cleared, entering halt loop
-zeroOS timer tick
-zeroOS timer tick
-zeroOS timer tick
+zeroAOS kernel v0.6.1: entered protected mode, kmain() started
+zeroAOS kernel v0.6.1: IDT installed, CPU exceptions now caught
+zeroAOS kernel v0.6.1: PIT at 100 Hz, IRQ0 enabled
+zeroAOS kernel v0.6.1: screen cleared, entering halt loop
+zeroAOS timer tick
+zeroAOS timer tick
+zeroAOS timer tick

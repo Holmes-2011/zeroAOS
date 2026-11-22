@@ -1,5 +1,5 @@
 # 构建产物
-build/
+build*/
 
 # 编译器中间文件
 *.o
@@ -11,3 +11,7 @@ boot-test.log
 
 # macOS
 .DS_Store
+
+# Python 缓存
+__pycache__/
+*.pyc

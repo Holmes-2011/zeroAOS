@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# zeroOS 管理 API 端到端测试：起 QEMU（串口 TCP）+ agent.server（HTTP），用 curl 断言各端点。
+# zeroAOS 管理 API 端到端测试：起 QEMU（串口 TCP）+ agent.server（HTTP），用 curl 断言各端点。
 #
 # 用法：
 #   ./agent/test_api.sh                         # 默认镜像 versions/v0.24-api/build/os-image.bin
@@ -146,7 +146,7 @@ check_code() {
 QEMU_ARGS=()
 [ -d "$QEMU_BIOS" ] && QEMU_ARGS+=(-L "$QEMU_BIOS")
 
-echo "== zeroOS 管理 API 测试 =="
+echo "== zeroAOS 管理 API 测试 =="
 echo "   镜像: $IMAGE"
 echo "   串口: 127.0.0.1:$SERIAL_PORT   API: $BASE"
 "$QEMU" ${QEMU_ARGS[@]+"${QEMU_ARGS[@]}"} -M pc -m 64 -snapshot \

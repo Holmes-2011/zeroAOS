@@ -12,7 +12,7 @@
 行为：清屏，然后在第 0 行第 0 列打印
 
 ```
-Hello from the C kernel, zeroOS says hi!
+Hello from the C kernel, zeroAOS says hi!
 ```
 
 每个字符占 2 字节：第 1 字节 ASCII、第 2 字节颜色属性 `0x0F`（亮白）。
@@ -55,7 +55,7 @@ QEMU 10.0.2，`-M pc`（i440FX + PIIX），32 MB 内存，显存 `0xB8000` 文�
 | 测试 | 结果 |
 |---|---|
 | 连续启动 10 次 | **10 / 10 成功** |
-| 屏幕显示 | `Hello from the C kernel, zeroOS says hi!` 完整 |
+| 屏幕显示 | `Hello from the C kernel, zeroAOS says hi!` 完整 |
 | 颜色属性 | 全部 `0x0F` ✓ |
 | CPU 停止状态 | `EIP=0x1191  HLT=1`（内核自己的 hlt 循环） |
 | 稳定性 | 间隔 4 秒两次采样，显存内容完全一致 |
@@ -75,7 +75,7 @@ QEMU 10.0.2，`-M pc`（i440FX + PIIX），32 MB 内存，显存 `0xB8000` 文�
 | 文件 | 说明 |
 |---|---|
 | `kernel.c` | 该版本源码（1259 字节） |
-| `screenshot.png` | 启动后的实际画面：`Hello from the C kernel, zeroOS says hi!` |
+| `screenshot.png` | 启动后的实际画面：`Hello from the C kernel, zeroAOS says hi!` |
 | `serial-output.txt` | **空** —— 这一版还没有串口功能，属正常 |
 
 > `serial-output.txt` 由 `../build-and-test.sh v0.1-hello` 生成 —— 用**该版本自己的源码**重新构建并启动后抓取的原始串口输出，可随时复现。

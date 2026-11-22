@@ -2,7 +2,7 @@
 #define NETAPI_H
 
 /* v0.24：内核内的 API 入口（UDP JSON，端口 7000）。
-   zeroOS 目前没有 TCP，所以管理 API 走 UDP；宿主机可用 QEMU/UTM 的端口转发访问。
+   zeroAOS 目前没有 TCP，所以管理 API 走 UDP；宿主机可用 QEMU/UTM 的端口转发访问。
    请求：{"cmd":"status"} / {"cmd":"tools"} / {"cmd":"call","name":"get_uptime","args":""}
    回复：一行 JSON。工具调用仍然走 tools_invoke（权限、确认框、审计不变）。 */
 

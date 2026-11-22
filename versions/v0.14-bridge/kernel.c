@@ -24,7 +24,7 @@
  *        人用的 `tool` 命令和以后 Agent 的调用走同一个入口 tools_invoke()。
  * v0.13.1：修正 inject_fault spin 不带数字时的越界读；memtest 的按需分页检查改为相对值。
  * v0.14：桥接协议内核侧（bridge.c、kjson.c、serial.c 的接收）：宿主机上的 Agent 通过 COM1
- *        调用工具、提交直觉判断；内核推送事件。Agent 第一次能操作 zeroOS。
+ *        调用工具、提交直觉判断；内核推送事件。Agent 第一次能操作 zeroAOS。
  * v0.13.2：全量复审 + 压力测试后的修正：引导扇区验证 A20；键盘跟踪 Ctrl / Alt；
  *          遥测流保证从串口行首开始；栈水位 / 溢出检测（stack.c）；分页初始化失败即报错；
  *          堆一致性检查防成环；sleep 计入空闲时间；memcpy / memset 改用 rep 指令。
@@ -79,7 +79,7 @@ void isr_handler(struct registers *regs) {
         }
         /* 屏幕和串口都打：屏幕给人看，串口给测试和调试看 */
         console_set_color(VGA_LIGHT_RED);
-        console_write("\nzeroOS kernel: CPU exception -> ");
+        console_write("\nzeroAOS kernel: CPU exception -> ");
         console_write(exception_messages[regs->int_no]);
         console_write(" at EIP ");
         console_write_hex(regs->eip);
@@ -122,45 +122,45 @@ void isr_handler(struct registers *regs) {
 void kmain(void) {
     /* 启动日志只走串口：屏幕留给用户，不打一堆调试信息 */
     serial_init();
-    serial_write_string("zeroOS kernel v0.14: entered protected mode, kmain() started\n");
+    serial_write_string("zeroAOS kernel v0.14: entered protected mode, kmain() started\n");
 
     idt_install();
-    serial_write_string("zeroOS kernel v0.14: IDT installed, CPU exceptions now caught\n");
+    serial_write_string("zeroAOS kernel v0.14: IDT installed, CPU exceptions now caught\n");
 
     pic_remap(0x20, 0x28);   /* 把 IRQ0~15 挪到 32~47 号，避开和 CPU 异常撞车 */
     pic_mask_all();
     pit_init(100);
     pic_unmask_irq(0);
-    serial_write_string("zeroOS kernel v0.14: PIT at 100 Hz, IRQ0 enabled\n");
+    serial_write_string("zeroAOS kernel v0.14: PIT at 100 Hz, IRQ0 enabled\n");
     keyboard_init();
     pic_unmask_irq(1);
-    serial_write_string("zeroOS kernel v0.14: PS/2 keyboard on IRQ1 enabled\n");
+    serial_write_string("zeroAOS kernel v0.14: PS/2 keyboard on IRQ1 enabled\n");
 
     /* 内存：先有物理页分配，分页要从它那里拿页表；堆又要靠分页把页映射过去 */
     cpu_init();
     if (cpu_get_info()->float_enabled) {
-        serial_write_string("zeroOS kernel v0.14: FPU + SSE2 enabled\n");
+        serial_write_string("zeroAOS kernel v0.14: FPU + SSE2 enabled\n");
     } else {
-        serial_write_string("zeroOS kernel v0.14: no SSE2 on this CPU, floating point disabled\n");
+        serial_write_string("zeroAOS kernel v0.14: no SSE2 on this CPU, floating point disabled\n");
     }
     time_init();   /* 必须在开中断之前：校准要独占 50 毫秒 */
-    serial_write_string(time_tsc_khz() ? "zeroOS kernel v0.14: clock source: TSC\n"
-                                       : "zeroOS kernel v0.14: clock source: timer interrupts (no TSC)\n");
+    serial_write_string(time_tsc_khz() ? "zeroAOS kernel v0.14: clock source: TSC\n"
+                                       : "zeroAOS kernel v0.14: clock source: timer interrupts (no TSC)\n");
 
     pmm_init();
-    serial_write_string("zeroOS kernel v0.14: physical memory manager ready\n");
+    serial_write_string("zeroAOS kernel v0.14: physical memory manager ready\n");
     paging_init();
-    serial_write_string("zeroOS kernel v0.14: paging enabled, page 0 unmapped\n");
+    serial_write_string("zeroAOS kernel v0.14: paging enabled, page 0 unmapped\n");
     heap_init();
-    serial_write_string("zeroOS kernel v0.14: kernel heap ready at 0xD0000000\n");
+    serial_write_string("zeroAOS kernel v0.14: kernel heap ready at 0xD0000000\n");
     tel_init();   /* 开中断之前：第一次采样定在 100 毫秒之后 */
-    serial_write_string("zeroOS kernel v0.14: telemetry sampling every 100 ms\n");
+    serial_write_string("zeroAOS kernel v0.14: telemetry sampling every 100 ms\n");
 
     __asm__ __volatile__("sti");
 
     {   /* 硬盘：放在开中断之后，等待超时要靠时钟 */
         int n = ata_init();
-        serial_write_string(n ? "zeroOS kernel v0.14: ATA disks found: " : "zeroOS kernel v0.14: no ATA disks\n");
+        serial_write_string(n ? "zeroAOS kernel v0.14: ATA disks found: " : "zeroAOS kernel v0.14: no ATA disks\n");
         if (n) {
             serial_write_char((char) ('0' + n));
             serial_write_char('\n');
@@ -168,13 +168,13 @@ void kmain(void) {
     }
 
     vga_clear();
-    serial_write_string("zeroOS kernel v0.14: shell ready on screen and COM1\n");
+    serial_write_string("zeroAOS kernel v0.14: shell ready on screen and COM1\n");
     tel_event(EV_BOOT, 0);
     tools_init();
     bridge_init();                           /* v0.14：放开串口接收中断，等宿主机的 hello */
     pic_unmask_irq(4);
-    serial_write_string("zeroOS kernel v0.14: agent bridge listening on COM1 (protocol v1)\n");
-    serial_write_string("zeroOS kernel v0.14: tool layer ready, developer mode off\n");
+    serial_write_string("zeroAOS kernel v0.14: agent bridge listening on COM1 (protocol v1)\n");
+    serial_write_string("zeroAOS kernel v0.14: tool layer ready, developer mode off\n");
 
     /* 想验证异常处理确实生效，可以临时取消下面这行注释，触发一次除零异常：
        屏幕和串口都会打印 "Division By Zero" 然后安全停机，而不是让 QEMU 窗口静默重启
@@ -182,7 +182,7 @@ void kmain(void) {
     */
 
     console_set_color(VGA_WHITE);
-    console_write("zeroOS v0.14\n");
+    console_write("zeroAOS v0.14\n");
     console_set_color(VGA_LIGHT_GREY);
     console_write("Type 'help' for a list of commands.\n\n");
 

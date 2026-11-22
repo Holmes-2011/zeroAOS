@@ -1,4 +1,4 @@
-"""zeroOS MCP stdio 服务器：把内核工具暴露成 MCP（Model Context Protocol）工具。
+"""zeroAOS MCP stdio 服务器：把内核工具暴露成 MCP（Model Context Protocol）工具。
 
 用最朴素的 JSON-RPC 2.0 over stdio：stdin/stdout 一行一条 JSON，stdout 只输出
 协议响应，日志一律走 stderr（否则会污染 MCP 通道）。实现的方法：
@@ -6,7 +6,7 @@
     initialize              握手，返回 protocolVersion / capabilities / serverInfo
     notifications/initialized  通知，不响应
     ping                    返回空结果
-    tools/list              每个 zeroOS 工具 → {name, description, inputSchema}
+    tools/list              每个 zeroAOS 工具 → {name, description, inputSchema}
     tools/call              调工具；参数在 arguments.args（字符串），走 Manager.call
 
 和 agent/server.py 共用 Manager：同样是懒连接、失败重连一次、destructive/system
@@ -51,7 +51,7 @@ def _log(message):
 
 
 def _tool_schema(tool):
-    """把一个 zeroOS 工具描述转成 MCP tools/list 需要的 shape。
+    """把一个 zeroAOS 工具描述转成 MCP tools/list 需要的 shape。
 
     内核的工具参数是一个字符串（和 shell 里 `tool <name> [args]` 一样），
     所以 inputSchema 只有一个可选的 args 字符串字段，required 为空数组。
@@ -194,10 +194,10 @@ def _send(response):
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="python3 -m agent.mcp_stdio",
-        description="zeroOS 的 MCP stdio 服务器：一行一条 JSON-RPC 2.0，stdout 只输出协议。")
-    parser.add_argument("--serial-host", default="127.0.0.1", help="zeroOS 串口 TCP 地址")
+        description="zeroAOS 的 MCP stdio 服务器：一行一条 JSON-RPC 2.0，stdout 只输出协议。")
+    parser.add_argument("--serial-host", default="127.0.0.1", help="zeroAOS 串口 TCP 地址")
     parser.add_argument("--serial-port", type=int, default=5621,
-                        help="zeroOS 串口 TCP 端口（默认 5621）")
+                        help="zeroAOS 串口 TCP 端口（默认 5621）")
     parser.add_argument("--allow-destructive", action="store_true",
                         help="允许调用 destructive / system 等级的工具（默认拒绝）")
     args = parser.parse_args(argv)
@@ -205,7 +205,7 @@ def main(argv=None):
     manager = Manager(serial_host=args.serial_host, serial_port=args.serial_port,
                       allow_destructive=args.allow_destructive)
     server = McpServer(manager)
-    _log("zeroOS MCP stdio 服务器已启动（串口 %s:%d，破坏性工具: %s）" % (
+    _log("zeroAOS MCP stdio 服务器已启动（串口 %s:%d，破坏性工具: %s）" % (
         args.serial_host, args.serial_port,
         "允许" if args.allow_destructive else "拒绝"))
 

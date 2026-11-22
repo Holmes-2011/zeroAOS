@@ -13,7 +13,7 @@ CDEV="${CDEV:-$HOME/Documents/Harness WorkSpace/c-dev-apps}"
 if command -v qemu-system-i386 >/dev/null 2>&1; then QEMU=qemu-system-i386; EXTRA=(); else QEMU="$CDEV/toolchain/qemu-i386"; EXTRA=(-L /Applications/UTM.app/Contents/Resources/qemu); fi
 L="$HERE/soak-$M.log"; : > "$L"
 
-prompts(){ grep -o "zeroOS> " "$L" | wc -l | tr -d ' '; }
+prompts(){ grep -o "zeroAOS> " "$L" | wc -l | tr -d ' '; }
 boxes(){ grep -c "CONFIRM" "$L"; }
 wu(){ local n=0; while ! eval "$1" && [ $n -lt 300 ]; do sleep 0.1; n=$((n+1)); done; }
 keys(){ local s="$1" i c; for ((i=0;i<${#s};i++)); do c="${s:$i:1}"; case "$c" in " ") echo "sendkey spc";; "_") echo "sendkey shift-minus";; *) echo "sendkey $c";; esac; sleep 0.02; done; echo "sendkey ret"; }

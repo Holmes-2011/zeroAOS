@@ -69,8 +69,8 @@ esac
 echo "启动 QEMU（-M $MACHINE，${MEM} MB${CPU:+，-cpu $CPU}），用 monitor 的 sendkey 敲命令..."
 rm -f "$LOG" screen-1.bin screen-2.bin
 
-# 串口日志里 "zeroOS> " 提示符出现了几次 = 命令行已经处理完几行
-prompts() { grep -o "zeroOS> " "$LOG" 2>/dev/null | wc -l | tr -d ' '; }
+# 串口日志里 "zeroAOS> " 提示符出现了几次 = 命令行已经处理完几行
+prompts() { grep -o "zeroAOS> " "$LOG" 2>/dev/null | wc -l | tr -d ' '; }
 
 # 等某个条件成立，最多等 TIMEOUT 秒
 wait_until() {
@@ -106,7 +106,7 @@ feed_monitor() {
     type_line m a t h t e s t
     type_line b e n c h
     type_line m e m
-    # echo Hi, zeroOS! —— 中间故意多敲一个 x 再退格删掉；覆盖 Shift、符号、空格、退格
+    # echo Hi, zeroAOS! —— 中间故意多敲一个 x 再退格删掉；覆盖 Shift、符号、空格、退格
     type_line e c h o spc shift-h i comma spc z e r x backspace o shift-o shift-s shift-1
     type_line f o o
     type_line spc spc                     # 只有空格的行：什么都不做
@@ -232,7 +232,7 @@ else
           "[ \"\$(grep -c 'floating point is not enabled on this CPU' '$LOG')\" -eq 2 ]"
 fi
 check "没有出现 CPU 异常" "! in_log 'CPU exception ->'"
-check "echo + Shift/符号/退格: Hi, zeroOS!" "grep -qx 'Hi, zeroOS!' '$LOG'"
+check "echo + Shift/符号/退格: Hi, zeroAOS!" "grep -qx 'Hi, zeroAOS!' '$LOG'"
 check "未知命令报错" "in_log \"unknown command: foo (type 'help')\""
 
 # ---- 屏幕（显存）----
@@ -242,11 +242,11 @@ if [ -f screen-1.bin ] && [ -f screen-2.bin ]; then
     echo "---- 屏幕（clear 之前）----"
     cat screen-1.txt
     echo "---------------------------"
-    check "屏幕上有命令输出 Hi, zeroOS!" "grep -qx 'Hi, zeroOS!' screen-1.txt"
+    check "屏幕上有命令输出 Hi, zeroAOS!" "grep -qx 'Hi, zeroAOS!' screen-1.txt"
     check "屏幕上有未知命令提示" "grep -qF 'unknown command: foo' screen-1.txt"
-    check "写满一屏后上滚：最后一行是提示符" "[ \"\$(sed -n 25p screen-1.txt)\" = 'zeroOS>' ]"
-    check "写满一屏后上滚：欢迎语已滚出屏幕" "! grep -qF 'zeroOS v0.8' screen-1.txt"
-    check "clear 后第一行是提示符" "[ \"\$(sed -n 1p screen-2.txt)\" = 'zeroOS>' ]"
+    check "写满一屏后上滚：最后一行是提示符" "[ \"\$(sed -n 25p screen-1.txt)\" = 'zeroAOS>' ]"
+    check "写满一屏后上滚：欢迎语已滚出屏幕" "! grep -qF 'zeroAOS v0.8' screen-1.txt"
+    check "clear 后第一行是提示符" "[ \"\$(sed -n 1p screen-2.txt)\" = 'zeroAOS>' ]"
     check "clear 后其余 24 行都是空的" "[ -z \"\$(sed -n '2,25p' screen-2.txt | tr -d '[:space:]')\" ]"
 else
     check "拿到了显存快照" "false"

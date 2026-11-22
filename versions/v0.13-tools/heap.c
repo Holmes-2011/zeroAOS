@@ -4,8 +4,8 @@
 #include "console.h"
 #include "telemetry.h"
 
-#define MAGIC_USED 0x5A0A110C   /* "zeroOS alloc" */
-#define MAGIC_FREE 0x5A0AF4EE   /* "zeroOS free"  */
+#define MAGIC_USED 0x5A0A110C   /* "zeroAOS alloc" */
+#define MAGIC_FREE 0x5A0AF4EE   /* "zeroAOS free"  */
 #define MIN_SPLIT  16           /* 切完剩下的部分至少要能放 16 字节，否则不切 */
 
 struct block {

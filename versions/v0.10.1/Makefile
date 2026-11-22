@@ -1,4 +1,4 @@
-# zeroOS 构建脚本
+# zeroAOS 构建脚本
 #
 # 目标：在 macOS（Apple Silicon 或 Intel）上，不用 Homebrew、不用 sudo，
 #       把 boot.asm + entry.asm + kernel.c + idt.c + isr.asm 编成可引导镜像。

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""zeroOS MCP stdio 端到端测试：起 QEMU（串口 TCP），用 subprocess 跑 agent.mcp_stdio，
+"""zeroAOS MCP stdio 端到端测试：起 QEMU（串口 TCP），用 subprocess 跑 agent.mcp_stdio，
 按 MCP 2024-11-05 的 stdio 传输发 JSON-RPC，断言 initialize / tools/list / tools/call。
 
 用法：
@@ -167,7 +167,7 @@ def main(argv=None):
     ]
     mcp_args = [sys.executable, "-m", "agent.mcp_stdio", "--serial-port", str(serial_port)]
 
-    print("== zeroOS MCP stdio 测试 ==")
+    print("== zeroAOS MCP stdio 测试 ==")
     print("   镜像: %s" % image)
     print("   串口: 127.0.0.1:%d" % serial_port)
 

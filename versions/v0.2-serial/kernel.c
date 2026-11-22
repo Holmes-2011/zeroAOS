@@ -56,10 +56,10 @@ void clear_screen(void) {
 
 void kmain(void) {
     serial_init();
-    serial_write_string("zeroOS kernel v0.2: entered protected mode, kmain() started\n");
+    serial_write_string("zeroAOS kernel v0.2: entered protected mode, kmain() started\n");
 
     clear_screen();
-    serial_write_string("zeroOS kernel v0.2: screen cleared, entering halt loop\n");
+    serial_write_string("zeroAOS kernel v0.2: screen cleared, entering halt loop\n");
 
     while (1) {
         __asm__ __volatile__("hlt");   /* 没事干就让 CPU 休息 */

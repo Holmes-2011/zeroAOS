@@ -41,8 +41,8 @@ outb(COM1 + 4, 0x0B);   /* 按标准置 IRQ 相关位（实际用轮询）*/
 实际串口输出：
 
 ```
-zeroOS kernel v0.2: entered protected mode, kmain() started
-zeroOS kernel v0.2: screen cleared, entering halt loop
+zeroAOS kernel v0.2: entered protected mode, kmain() started
+zeroAOS kernel v0.2: screen cleared, entering halt loop
 ```
 
 **未做的测试**（当时还没建立这套流程）：

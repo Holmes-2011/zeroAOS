@@ -1,4 +1,4 @@
-"""zeroOS 桥接协议 v1 的宿主侧实现（见 docs/agent-bridge-protocol.md）。"""
+"""zeroAOS 桥接协议 v1 的宿主侧实现（见 docs/agent-bridge-protocol.md）。"""
 from .link import Link
 
 

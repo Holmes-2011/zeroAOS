@@ -89,8 +89,8 @@ case "$MACHINE" in
     *)  ATA=no ;;      # q35 的硬盘接在 AHCI 上，ATA 驱动找不到它们
 esac
 
-# 串口日志里 "zeroOS> " 提示符出现了几次 = 命令行已经处理完几行
-prompts() { grep -o "zeroOS> " "$LOG" 2>/dev/null | wc -l | tr -d ' '; }
+# 串口日志里 "zeroAOS> " 提示符出现了几次 = 命令行已经处理完几行
+prompts() { grep -o "zeroAOS> " "$LOG" 2>/dev/null | wc -l | tr -d ' '; }
 in_log() { grep -qF -- "$1" "$LOG" 2>/dev/null; }
 
 # 等某个条件成立，最多等 TIMEOUT 秒
@@ -199,7 +199,7 @@ feed_monitor() {
     wait_until 'in_log "discarded 3 queued keystroke"'
     sleep 0.3
     echo "sendkey n"
-    wait_until '[ "$(prompts)" -gt "$(grep -c "zeroOS> sleep" "$LOG")" ]'
+    wait_until '[ "$(prompts)" -gt "$(grep -c "zeroAOS> sleep" "$LOG")" ]'
     sleep 0.3
     confirm_and_answer "devmode on" y
     confirm_and_answer "tool inject_fault heap_leak" y
@@ -219,7 +219,7 @@ feed_monitor() {
     done
     type_text "echo clean"
     type_text "tool stack_check"
-    # echo Hi, zeroOS! —— 中间故意多敲一个 x 再退格删掉；覆盖 Shift、符号、空格、退格
+    # echo Hi, zeroAOS! —— 中间故意多敲一个 x 再退格删掉；覆盖 Shift、符号、空格、退格
     type_line e c h o spc shift-h i comma spc z e r x backspace o shift-o shift-s shift-1
     type_line f o o
     echo "pmemsave 0xb8000 4000 screen-0.bin"       # 这时 echo / foo 的输出还在屏幕上
@@ -389,7 +389,7 @@ check "devmode off 后系统级工具再次被拒绝" "[ \"\$(grep -c 'inject_fa
 check "审计日志记下了拒绝和放行" \
       "grep -qE '^  [0-9.]+s shell def clear_events +destructive +denied_by_user' '$LOG' && grep -qE '^  [0-9.]+s shell dev inject_fault +system +ok +heap_leak' '$LOG' && grep -qE '^  [0-9.]+s shell def inject_fault +system +denied_by_policy' '$LOG'"
 check "事件日志里有 tool call denied 和 developer mode" "in_log 'tool call denied' && in_log 'developer mode a=0x00000001'"
-check "Ctrl / Alt 组合键和特殊键不漏字符（echo clean 原样执行）" "grep -qx 'zeroOS> echo clean' '$LOG' && grep -qx 'clean' '$LOG'"
+check "Ctrl / Alt 组合键和特殊键不漏字符（echo clean 原样执行）" "grep -qx 'zeroAOS> echo clean' '$LOG' && grep -qx 'clean' '$LOG'"
 check "stack_check: 哨兵完好、水位合理" "grep -qE '^stack_check -> ok: ok size=16384 high_water=[0-9]+ free_min=[0-9]+' '$LOG'"
 # 遥测流的每一行都必须独占一行：行中间不能出现 "T," 或 "TH,"（v0.13.2 修的粘连问题）
 check "遥测流没有和控制台文字粘连" "! grep -qE '.+T(H)?,[0-9a-z_]+,' '$LOG'"
@@ -467,7 +467,7 @@ if [ "$CLOCK" = tsc ]; then
 else
     check "telstream: 没有 TSC 时空闲时间恒为 0（${IDLE:-?}）" "[ \"${IDLE:-x}\" = 0.00 ]"
 fi
-check "echo + Shift/符号/退格: Hi, zeroOS!" "grep -qx 'Hi, zeroOS!' '$LOG'"
+check "echo + Shift/符号/退格: Hi, zeroAOS!" "grep -qx 'Hi, zeroAOS!' '$LOG'"
 check "未知命令报错" "in_log \"unknown command: foo (type 'help')\""
 
 # ---- 屏幕（显存）----
@@ -481,11 +481,11 @@ if [ -f screen-0.bin ] && [ -f screen-1.bin ] && [ -f screen-2.bin ]; then
     echo "---- 屏幕（clear 之前）----"
     cat screen-1.txt
     echo "---------------------------"
-    check "屏幕上有命令输出 Hi, zeroOS!" "grep -qx 'Hi, zeroOS!' screen-0.txt"
+    check "屏幕上有命令输出 Hi, zeroAOS!" "grep -qx 'Hi, zeroAOS!' screen-0.txt"
     check "屏幕上有未知命令提示" "grep -qF 'unknown command: foo' screen-0.txt"
-    check "写满一屏后上滚：最后一行是提示符" "[ \"\$(sed -n 25p screen-1.txt)\" = 'zeroOS>' ]"
-    check "写满一屏后上滚：欢迎语已滚出屏幕" "! grep -qF 'zeroOS v0.8' screen-1.txt"
-    check "clear 后第一行是提示符" "[ \"\$(sed -n 1p screen-2.txt)\" = 'zeroOS>' ]"
+    check "写满一屏后上滚：最后一行是提示符" "[ \"\$(sed -n 25p screen-1.txt)\" = 'zeroAOS>' ]"
+    check "写满一屏后上滚：欢迎语已滚出屏幕" "! grep -qF 'zeroAOS v0.8' screen-1.txt"
+    check "clear 后第一行是提示符" "[ \"\$(sed -n 1p screen-2.txt)\" = 'zeroAOS>' ]"
     check "clear 后其余 24 行都是空的" "[ -z \"\$(sed -n '2,25p' screen-2.txt | tr -d '[:space:]')\" ]"
     fi
 else
@@ -526,7 +526,7 @@ if [ "${SHUTDOWN:-yes}" = yes ]; then
     (
         n=0
         while [ "$n" -lt 100 ]; do
-            [ -f "$SLOG" ] && grep -q "zeroOS> " "$SLOG" && break
+            [ -f "$SLOG" ] && grep -q "zeroAOS> " "$SLOG" && break
             sleep 0.1; n=$((n + 1))
         done
         sleep 0.3
@@ -561,7 +561,7 @@ if [ "${USERMODE:-yes}" = yes ]; then
         wait_prompt() {   # 等串口里出现第 $1 个提示符
             n=0
             while [ "$n" -lt 100 ]; do
-                [ "$(cat "$ULOG" 2>/dev/null | grep -c "zeroOS> ")" -ge "$1" ] && return 0
+                [ "$(cat "$ULOG" 2>/dev/null | grep -c "zeroAOS> ")" -ge "$1" ] && return 0
                 sleep 0.1; n=$((n + 1))
             done
             return 1
@@ -603,7 +603,7 @@ if [ "${SCHED:-yes}" = yes ]; then
         wait_prompt() {
             n=0
             while [ "$n" -lt 120 ]; do
-                [ "$(cat "$TLOG" 2>/dev/null | grep -c "zeroOS> ")" -ge "$1" ] && return 0
+                [ "$(cat "$TLOG" 2>/dev/null | grep -c "zeroAOS> ")" -ge "$1" ] && return 0
                 sleep 0.1; n=$((n + 1))
             done
             return 1
@@ -657,7 +657,7 @@ if [ "${GFX:-yes}" = yes ]; then
         wait_prompt() {
             n=0
             while [ "$n" -lt 100 ]; do
-                [ "$(cat "$GLOG" 2>/dev/null | grep -c "zeroOS> ")" -ge "$1" ] && return 0
+                [ "$(cat "$GLOG" 2>/dev/null | grep -c "zeroAOS> ")" -ge "$1" ] && return 0
                 sleep 0.1; n=$((n + 1))
             done
             return 1
@@ -677,7 +677,7 @@ if [ "${GFX:-yes}" = yes ]; then
     GP=$!
     wait "$GP" 2>/dev/null
     check "图形：启动日志报告 VBE 1024x768x32" "grep -qF 'graphics: 1024x768x32 via VBE' '$GLOG'"
-    check "图形：gfx 命令画出标题" "grep -qF 'zeroOS v0.20 -- framebuffer 1024x768x32' '$GLOG'"
+    check "图形：gfx 命令画出标题" "grep -qF 'zeroAOS v0.20 -- framebuffer 1024x768x32' '$GLOG'"
     check "图形：帧缓冲像素（背景条 / 圆 / 矩形）" "[ -f '$GPPM' ] && python3 check_ppm.py '$GPPM' 500 750 32 32 32 804 220 204 102 0 100 100 204 136 68"
     echo "-------------------"
 fi
@@ -692,7 +692,7 @@ if [ "${WM:-yes}" = yes ]; then
         wait_prompt() {
             n=0
             while [ "$n" -lt 100 ]; do
-                [ "$(cat "$WLOG" 2>/dev/null | grep -c "zeroOS> ")" -ge "$1" ] && return 0
+                [ "$(cat "$WLOG" 2>/dev/null | grep -c "zeroAOS> ")" -ge "$1" ] && return 0
                 sleep 0.1; n=$((n + 1))
             done
             return 1
@@ -741,7 +741,7 @@ if [ "${USB:-yes}" = yes ] && [ "$MACHINE" = pc ]; then   # USB 驱动目前只�
         wait_prompt() {
             n=0
             while [ "$n" -lt 120 ]; do
-                [ "$(cat "$ULOG" 2>/dev/null | grep -c "zeroOS> ")" -ge "$1" ] && return 0
+                [ "$(cat "$ULOG" 2>/dev/null | grep -c "zeroAOS> ")" -ge "$1" ] && return 0
                 sleep 0.1; n=$((n + 1))
             done
             return 1

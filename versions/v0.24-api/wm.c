@@ -23,7 +23,7 @@ struct win {
 
 static struct win wins[2] = {
     {  24,  56, 760, 546, "Terminal", 0x001F6FEB, 1 },
-    { 800,  80, 200, 150, "About zeroOS", 0x002F6BD8, 1 },
+    { 800,  80, 200, 150, "About zeroAOS", 0x002F6BD8, 1 },
 };
 static int focus = 0;
 static int dragging = -1;
@@ -53,7 +53,7 @@ static void draw_taskbar(void) {
     int i;
     gfx_fill_rect(0, GFX_HEIGHT - TASKBAR_H, GFX_WIDTH, TASKBAR_H, 0x00161B22);
     gfx_fill_rect(0, GFX_HEIGHT - TASKBAR_H, GFX_WIDTH, 1, 0x00343D4A);
-    gfx_text_alpha(10, GFX_HEIGHT - TASKBAR_H + 6, "zeroOS v0.24", 0x00E6E9EE);
+    gfx_text_alpha(10, GFX_HEIGHT - TASKBAR_H + 6, "zeroAOS v0.24", 0x00E6E9EE);
 
     /* 每个窗口一个任务栏按钮 */
     for (i = 0; i < 2; i++) {
@@ -149,7 +149,7 @@ static void draw_window(int idx) {
         term_draw_all(w);
     } else {
         gfx_fill_rect(x, y + 26, w->w, w->h - 26, 0x00ECEEF2);
-        gfx_text_alpha(x + 12, y + 40, "zeroOS v0.24", 0x00101418);
+        gfx_text_alpha(x + 12, y + 40, "zeroAOS v0.24", 0x00101418);
         gfx_text_alpha(x + 12, y + 62, "terminal-first desktop", 0x00101418);
         gfx_text_alpha(x + 12, y + 84, "ESC / Exit: text mode", 0x00666F7A);
     }
@@ -285,7 +285,7 @@ void wm_run(int autostart) {
     wm_active = 1;
     term_init();
     console_set_sink(term_putc);                  /* v0.24：所有输出进终端窗口 */
-    console_write("zeroOS v0.24 terminal\n");
+    console_write("zeroAOS v0.24 terminal\n");
     console_write(autostart
         ? "Type 'help' for commands. Exit (taskbar) powers off.\n\n"
         : "Type 'help' for commands. ESC or Exit returns to the shell.\n\n");

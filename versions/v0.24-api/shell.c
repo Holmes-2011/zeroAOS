@@ -29,7 +29,7 @@
 
 extern const char *kernel_version_string(void);   /* kernel.c：唯一的版本串来源 */
 
-#define LINE_MAX 71   /* 一行 80 列 = 提示符 "zeroOS> " 8 列 + 输入 71 列 + 光标 1 列，长命令不会折行 */
+#define LINE_MAX 71   /* 一行 80 列 = 提示符 "zeroAOS> " 8 列 + 输入 71 列 + 光标 1 列，长命令不会折行 */
 
 struct shell_command {
     const char *name;
@@ -53,7 +53,7 @@ static void cmd_echo(const char *args) {
 
 static void cmd_version(const char *args) {
     (void) args;
-    console_write("zeroOS kernel ");
+    console_write("zeroAOS kernel ");
     console_write(kernel_version_string());
     console_write(" (x86, 32-bit protected mode, higher-half, SSE2, ATA PIO, telemetry, tools, agent bridge, shutdown, user mode, scheduler)\n");
 }
@@ -98,12 +98,12 @@ static void cmd_mem(const char *args) {
         unsigned long long len = (unsigned long long) map[i].len_hi << 32 | map[i].len_lo;
         unsigned long long end = ((unsigned long long) map[i].base_hi << 32 | map[i].base_lo) + len;
         console_write("  ");
-        if (map[i].base_hi) {   /* 4GB 以上：32 位的 zeroOS 用不到，只报大小 */
+        if (map[i].base_hi) {   /* 4GB 以上：32 位的 zeroAOS 用不到，只报大小 */
             console_write("above 4GB, ");
             console_write_dec((unsigned int) (len >> 20));
             console_write(" MB  ");
             console_write(e820_type_name(map[i].type));
-            console_write(" (not used by 32-bit zeroOS)\n");
+            console_write(" (not used by 32-bit zeroAOS)\n");
             continue;
         }
         console_write_hex(map[i].base_lo);
@@ -399,13 +399,13 @@ static void cmd_wminfo(const char *args) {
 
 void machine_poweroff(void) {
     console_write("\npowering off...\n");
-    console_write("zeroOS: shutdown requested, writing ACPI PM1a_CNT\n");
+    console_write("zeroAOS: shutdown requested, writing ACPI PM1a_CNT\n");
     /* 两种机器的 ACPI 实现不一样：规范 16 位写 S5 + SLP_EN；pc 的 PM1a_CNT 只认字节写 */
     outw(0x604, 0x3400);
     outb(0x604, 0x00);
     outb(0x605, 0x20);
     outw(0x604, 0x2000);
-    console_write("zeroOS: ACPI power off not available; halted\n");
+    console_write("zeroAOS: ACPI power off not available; halted\n");
     for (;;) __asm__ __volatile__("cli; hlt");
 }
 
@@ -505,7 +505,7 @@ static void execute(const char *line) {
 
 void shell_prompt(void) {
     console_set_color(VGA_LIGHT_GREEN);
-    console_write("zeroOS> ");
+    console_write("zeroAOS> ");
     console_set_color(VGA_LIGHT_GREY);
 }
 

@@ -1,24 +1,24 @@
-zeroOS kernel v0.19: entered protected mode, kmain() started
-zeroOS kernel v0.19: IDT installed, CPU exceptions now caught
-zeroOS kernel v0.19: PIT at 100 Hz, IRQ0 enabled
-zeroOS kernel v0.19: PS/2 keyboard on IRQ1 enabled
-zeroOS kernel v0.19: PS/2 mouse on IRQ12 enabled
-zeroOS kernel v0.19: FPU + SSE2 enabled
-zeroOS kernel v0.19: clock source: TSC
-zeroOS kernel v0.19: physical memory manager ready
-zeroOS kernel v0.19: paging: higher-half kernel at 0xC0100000, low 3GB unmapped
-zeroOS kernel v0.19: graphics: 1024x768x32 via VBE
-zeroOS kernel v0.19: user mode: ring 3 segments + TSS ready
-zeroOS kernel v0.19: kernel heap ready at 0xF0000000
-zeroOS kernel v0.19: telemetry sampling every 100 ms
-zeroOS kernel v0.19: no ATA disks
-zeroOS kernel v0.19: shell ready on screen and COM1
-zeroOS kernel v0.19: agent bridge listening on COM1 (protocol v1)
-zeroOS kernel v0.19: tool layer ready, developer mode off
-zeroOS v0.19
+zeroAOS kernel v0.19: entered protected mode, kmain() started
+zeroAOS kernel v0.19: IDT installed, CPU exceptions now caught
+zeroAOS kernel v0.19: PIT at 100 Hz, IRQ0 enabled
+zeroAOS kernel v0.19: PS/2 keyboard on IRQ1 enabled
+zeroAOS kernel v0.19: PS/2 mouse on IRQ12 enabled
+zeroAOS kernel v0.19: FPU + SSE2 enabled
+zeroAOS kernel v0.19: clock source: TSC
+zeroAOS kernel v0.19: physical memory manager ready
+zeroAOS kernel v0.19: paging: higher-half kernel at 0xC0100000, low 3GB unmapped
+zeroAOS kernel v0.19: graphics: 1024x768x32 via VBE
+zeroAOS kernel v0.19: user mode: ring 3 segments + TSS ready
+zeroAOS kernel v0.19: kernel heap ready at 0xF0000000
+zeroAOS kernel v0.19: telemetry sampling every 100 ms
+zeroAOS kernel v0.19: no ATA disks
+zeroAOS kernel v0.19: shell ready on screen and COM1
+zeroAOS kernel v0.19: agent bridge listening on COM1 (protocol v1)
+zeroAOS kernel v0.19: tool layer ready, developer mode off
+zeroAOS v0.19
 Type 'help' for a list of commands.
 
-zeroOS> help
+zeroAOS> help
   help      list commands
   clear     clear the screen
   echo      print the rest of the line
@@ -48,9 +48,9 @@ zeroOS> help
   kill      kill <id>: stop a background task
   shutdown  power off the machine (ACPI S5; falls back to halt)
   version   kernel version
-zeroOS> uptime
+zeroAOS> uptime
 uptime: 0.73 s (clock: tsc; 66 timer interrupts)
-zeroOS> mem
+zeroAOS> mem
 BIOS memory map (E820):
   0x00000000 - 0x0009FC00  usable
   0x0009FC00 - 0x000A0000  reserved
@@ -65,7 +65,7 @@ kernel: phys 0x00100000 - 0x001322C0 (virt 0xC0100000), page bitmap up to 0x0013
 paging: on, physical window 0xC0000000 covers up to 0x01FDE000, 10 page tables
 stack:  16 KB at 0xC0117000, high-water 356 bytes
 heap:   0xF0000000, 4 KB mapped, 0 bytes in use, 1 blocks
-zeroOS> memtest
+zeroAOS> memtest
   [ok]   pmm: 64 pages are aligned, distinct, above the kernel
   [ok]   pmm: free count dropped by 64
   [ok]   pmm: 256 KB written and read back intact
@@ -97,13 +97,13 @@ heap: double free of 0xF0000010
   [ok]   demand: release unmaps the pages and returns them
   [ok]   telemetry: sampling continues every 100 ms while the main loop is busy
 memtest: 26/26 passed
-zeroOS> cpu
+zeroAOS> cpu
 vendor: GenuineIntel
 model:  QEMU Virtual CPU version 2.5+
 features: fpu fxsr sse sse2 sse3 tsc
 floating point: enabled (x87 + SSE2)
 clock: TSC at 1000 MHz
-zeroOS> mathtest
+zeroAOS> mathtest
   [ok]   basic float arithmetic
   [ok]   1/0 = +inf (no exception)
   [ok]   0/0 = nan (no exception)
@@ -118,7 +118,7 @@ zeroOS> mathtest
   [ok]   special values (exp/log/sqrt)
   [ok]   xmm0-7 survive 30 timer interrupts
 mathtest: 12/12 passed
-zeroOS> bench
+zeroAOS> bench
 matrix x vector, 1024 x 1024, about 1 second each...
   f32: 51.4 M multiply-adds/s
   q8 : 32.1 M multiply-adds/s
@@ -128,7 +128,7 @@ estimated time per generated token (matrix work only):
     4-bit: 1B model ~22.4 s/token, 3B model ~67.1 s/token
 note: single core; under QEMU on a non-x86 Mac every x86 instruction is
       emulated in software, so real x86 hardware is many times faster.
-zeroOS> mem
+zeroAOS> mem
 BIOS memory map (E820):
   0x00000000 - 0x0009FC00  usable
   0x0009FC00 - 0x000A0000  reserved
@@ -143,19 +143,19 @@ kernel: phys 0x00100000 - 0x001322C0 (virt 0xC0100000), page bitmap up to 0x0013
 paging: on, physical window 0xC0000000 covers up to 0x01FDE000, 10 page tables
 stack:  16 KB at 0xC0117000, high-water 592 bytes
 heap:   0xF0000000, 68 KB mapped, 0 bytes in use, 1 blocks
-zeroOS> disks
+zeroAOS> disks
 no disks found (only ATA/IDE is supported for now; AHCI/NVMe come later)
-zeroOS> diskread ata0 0
+zeroAOS> diskread ata0 0
 no such disk: ata0 (see 'disks')
-zeroOS> diskcheck ata1 0 16384
+zeroAOS> diskcheck ata1 0 16384
 no such disk: ata1 (see 'disks')
-zeroOS> diskcheck ata1 268435455 2
+zeroAOS> diskcheck ata1 268435455 2
 no such disk: ata1 (see 'disks')
-zeroOS> diskcheck ata1 300000000 1
+zeroAOS> diskcheck ata1 300000000 1
 no such disk: ata1 (see 'disks')
-zeroOS> diskbench ata1 8
+zeroAOS> diskbench ata1 8
 no such disk: ata1 (see 'disks')
-zeroOS> metrics
+zeroAOS> metrics
 metrics (last 1.0 s; 122 samples since boot, every 100 ms):
   irq      timer 1210 (100/s), keyboard 339 (46/s), other 1, spurious 0
   keyboard chars 169, dropped 0
@@ -164,17 +164,17 @@ metrics (last 1.0 s; 122 samples since boot, every 100 ms):
   pages    free 7822, allocs 9354 (0/s), frees 9326 (0/s), bad frees 1
   demand   faults 2 (0/s), mapped 0 pages
   cpu      busy 5%
-zeroOS> events
+zeroAOS> events
 events: 5 since boot (showing last 5)
        0.092 s  boot
        1.320 s  page bad free (0x00140000)
        1.550 s  heap allocation failed (32301056)
        1.587 s  heap bad free (0xF0000010)
        1.636 s  demand fault x2 (0xF800501C)
-zeroOS> telstream on
+zeroAOS> telstream on
 TH,seq,t_ms,irq_timer,irq_keyboard,irq_other,irq_spurious,kbd_chars,kbd_drops,heap_allocs,heap_frees,heap_fails,heap_bad_frees,heap_used,heap_mapped,pages_free,page_allocs,page_frees,page_bad_frees,demand_faults,idle_us
 telemetry stream on: one line per sample on COM1 (serial only)
-zeroOS> 
+zeroAOS> 
 T,133,13477,1330,383,1,0,191,0,66,66,1,1,0,69632,7822,9354,9326,1,2,7921253
 T,134,13576,1340,383,1,0,191,0,66,66,1,1,0,69632,7822,9354,9326,1,2,8020079
 T,135,13677,1350,383,1,0,191,0,66,66,1,1,0,69632,7822,9354,9326,1,2,8120088
@@ -193,7 +193,7 @@ T,147,14875,1470,383,1,0,191,0,66,66,1,1,0,69632,7822,9354,9326,1,2,9314259
 T,148,14976,1480,383,1,0,191,0,66,66,1,1,0,69632,7822,9354,9326,1,2,9413710
 telstream off
 telemetry stream off
-zeroOS> tools
+zeroAOS> tools
 mode: default (system-level tools denied; 'devmode on' to unlock)
   get_uptime    readonly    time since boot and clock source
   get_memory    readonly    free pages, heap usage, demand-paged pages
@@ -208,19 +208,19 @@ mode: default (system-level tools denied; 'devmode on' to unlock)
   set_telstream reversible  start/stop the telemetry stream on COM1  args: on|off
   clear_events  destructive erase the event log
   inject_fault  system      deliberately cause a fault to train the system intuition  args: heap_leak|bad_free|demand_touch|spin <ms>|stack_use <kb>
-zeroOS> tool get_uptime
+zeroAOS> tool get_uptime
 get_uptime -> ok: uptime_ms=16688 clock=tsc timer_irqs=1651
-zeroOS> tool get_memory
+zeroAOS> tool get_memory
 get_memory -> ok: free_pages=7822 usable_pages=7850 free_kb=31288 heap_used=0 heap_mapped=69632 heap_blocks=1 demand_pages=0
-zeroOS> tool heap_check
+zeroAOS> tool heap_check
 heap_check -> ok: ok blocks=1
-zeroOS> tool pmm_check
+zeroAOS> tool pmm_check
 pmm_check -> ok: ok bitmap_free=7822 counter_free=7822
-zeroOS> tool nosuch
+zeroAOS> tool nosuch
 nosuch -> unknown_tool: unknown tool: nosuch
-zeroOS> tool set_telstream maybe
+zeroAOS> tool set_telstream maybe
 set_telstream -> bad_args: bad arguments; expected: on|off
-zeroOS> tool clear_events
+zeroAOS> tool clear_events
 
  +-- CONFIRM ----------------------------------------------------------+ 
  | shell wants to run clear_events [destructive]
@@ -228,7 +228,7 @@ zeroOS> tool clear_events
  | press  y = allow   n = deny   (physical keyboard only)
  | waiting 20 s ...   | answer: DENIED by user       
 clear_events -> denied_by_user: denied by user
-zeroOS> tool clear_events
+zeroAOS> tool clear_events
 
  +-- CONFIRM ----------------------------------------------------------+ 
  | shell wants to run clear_events [destructive]
@@ -236,10 +236,10 @@ zeroOS> tool clear_events
  | press  y = allow   n = deny   (physical keyboard only)
  | waiting 20 s ...   | answer: ALLOWED by user      
 clear_events -> ok: cleared=6
-zeroOS> tool inject_fault heap_leak
+zeroAOS> tool inject_fault heap_leak
 inject_fault -> denied_by_policy: denied by policy: system-level tools need developer mode (devmode on)
-zeroOS> sleep 3000
-zeroOS> tool clear_events
+zeroAOS> sleep 3000
+zeroAOS> tool clear_events
 
  +-- CONFIRM ----------------------------------------------------------+ 
  | shell wants to run clear_events [destructive]
@@ -248,7 +248,7 @@ zeroOS> tool clear_events
  | press  y = allow   n = deny   (physical keyboard only)
  | waiting 20 s ...   | answer: DENIED by user       
 clear_events -> denied_by_user: denied by user
-zeroOS> devmode on
+zeroAOS> devmode on
 
  +-- CONFIRM ----------------------------------------------------------+ 
  | shell wants to turn developer mode ON [system]
@@ -256,7 +256,7 @@ zeroOS> devmode on
  | press  y = allow   n = deny   (physical keyboard only)
  | waiting 20 s ...   | answer: ALLOWED by user      
 developer mode ON
-zeroOS> tool inject_fault heap_leak
+zeroAOS> tool inject_fault heap_leak
 
  +-- CONFIRM ----------------------------------------------------------+ 
  | shell wants to run inject_fault heap_leak [system]
@@ -264,7 +264,7 @@ zeroOS> tool inject_fault heap_leak
  | press  y = allow   n = deny   (physical keyboard only)
  | waiting 20 s ...   | answer: ALLOWED by user      
 inject_fault -> ok: leaked 65536 bytes (total leaks 1)
-zeroOS> tool inject_fault demand_touch
+zeroAOS> tool inject_fault demand_touch
 
  +-- CONFIRM ----------------------------------------------------------+ 
  | shell wants to run inject_fault demand_touch [system]
@@ -272,10 +272,10 @@ zeroOS> tool inject_fault demand_touch
  | press  y = allow   n = deny   (physical keyboard only)
  | waiting 20 s ...   | answer: ALLOWED by user      
 inject_fault -> ok: touched demand page, demand_pages=1
-zeroOS> tool set_telstream on
+zeroAOS> tool set_telstream on
 TH,seq,t_ms,irq_timer,irq_keyboard,irq_other,irq_spurious,kbd_chars,kbd_drops,heap_allocs,heap_frees,heap_fails,heap_bad_frees,heap_used,heap_mapped,pages_free,page_allocs,page_frees,page_bad_frees,demand_faults,idle_us
 set_telstream -> ok: telstream=on
-zeroOS> 
+zeroAOS> 
 T,330,33181,3297,1041,1,0,505,0,67,66,1,1,65536,69632,7820,9356,9326,1,3,24460741
 tool inject_fault spin 1200
 
@@ -300,7 +300,7 @@ T,343,34480,3427,1099,1,0,533,0,67,66,1,1,65536,69632,7820,9356,9326,1,3,2549078
 T,344,34580,3437,1099,1,0,533,0,67,66,1,1,65536,69632,7820,9356,9326,1,3,25490786
  | answer: ALLOWED by user      
 inject_fault -> ok: spun for 1200 ms
-zeroOS> 
+zeroAOS> 
 T,345,34680,3447,1101,1,0,534,0,67,66,1,1,65536,69632,7820,9356,9326,1,3,25490786
 T,346,34780,3457,1101,1,0,534,0,67,66,1,1,65536,69632,7820,9356,9326,1,3,25490786
 T,347,34881,3467,1101,1,0,534,0,67,66,1,1,65536,69632,7820,9356,9326,1,3,25490786
@@ -336,20 +336,20 @@ T,369,37079,3681,1149,1,0,557,0,67,66,1,1,65536,69632,7820,9356,9326,1,3,2643525
 T,370,37179,3691,1149,1,0,557,0,67,66,1,1,65536,69632,7820,9356,9326,1,3,26435254
  | answer: ALLOWED by user      
 inject_fault -> bad_args: bad arguments; expected: heap_leak|bad_free|demand_touch|spin <ms>|stack_use <kb>
-zeroOS> 
+zeroAOS> 
 T,371,37279,3701,1150,1,0,558,0,67,66,1,1,65536,69632,7820,9356,9326,1,3,26435254
 T,372,37380,3710,1151,1,0,558,0,67,66,1,1,65536,69632,7820,9356,9326,1,3,26516069
 tool set_telstream off
 set_telstream -> ok: telstream=off
-zeroOS> tool get_metrics
+zeroAOS> tool get_metrics
 get_metrics -> ok: window_ms=999 cpu_busy_pct=3 timer_irq_ps=100 kbd_chars=23 heap_allocs=0 heap_used=65536 free_pages=7820 demand_faults=3 bad_frees=2
-zeroOS> devmode off
+zeroAOS> devmode off
 developer mode OFF
-zeroOS> tool inject_fault spin 10
+zeroAOS> tool inject_fault spin 10
 inject_fault -> denied_by_policy: denied by policy: system-level tools need developer mode (devmode on)
-zeroOS> tool get_events
+zeroAOS> tool get_events
 get_events -> ok: total=6; t=23832 tool call denied a=0x00000003; t=27731 tool call denied a=0x00000002; t=28877 developer mode a=0x00000001; t=32175 demand fault a=0xFA000000; t=39532 developer mode; t=40616 tool call denied a=0x00000003
-zeroOS> audit
+zeroAOS> audit
 audit: 21 calls since boot, showing last 21:
   16.6s shell def get_uptime    readonly    ok
   17.3s shell def get_memory    readonly    ok
@@ -372,16 +372,16 @@ audit: 21 calls since boot, showing last 21:
   39.5s shell def devmode       system      ok  off
   40.6s shell def inject_fault  system      denied_by_policy  spin 10
   41.3s shell def get_events    readonly    ok
-zeroOS> echo clean
+zeroAOS> echo clean
 clean
-zeroOS> tool stack_check
+zeroAOS> tool stack_check
 stack_check -> ok: ok size=16384 high_water=1424 free_min=14960
-zeroOS> echo Hi, zerx oOS!
-Hi, zeroOS!
-zeroOS> foo
+zeroAOS> echo Hi, zerx oOS!
+Hi, zeroAOS!
+zeroAOS> foo
 unknown command: foo (type 'help')
-zeroOS>   
-zeroOS> help
+zeroAOS>   
+zeroAOS> help
   help      list commands
   clear     clear the screen
   echo      print the rest of the line
@@ -411,5 +411,5 @@ zeroOS> help
   kill      kill <id>: stop a background task
   shutdown  power off the machine (ACPI S5; falls back to halt)
   version   kernel version
-zeroOS> clear
-zeroOS> 
+zeroAOS> clear
+zeroAOS> 

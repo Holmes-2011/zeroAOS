@@ -1,9 +1,9 @@
-"""zeroOS 管理 API：只用 Python 标准库实现的 HTTP JSON 服务。
+"""zeroAOS 管理 API：只用 Python 标准库实现的 HTTP JSON 服务。
 
 把宿主机侧的 Agent 运行时包装成一个本机 HTTP 服务，外部程序（脚本、编辑器插件、
-本地 Web 控制台、其它 Agent）就可以用普通 HTTP 请求来「让 AI 管理 zeroOS」：
+本地 Web 控制台、其它 Agent）就可以用普通 HTTP 请求来「让 AI 管理 zeroAOS」：
 
-    HTTP 客户端 ──► ThreadingHTTPServer ──► Manager ──► Bridge（串口 TCP）──► zeroOS 内核
+    HTTP 客户端 ──► ThreadingHTTPServer ──► Manager ──► Bridge（串口 TCP）──► zeroAOS 内核
                                               │
                                               └─ 工具等级过滤 + 内存审计日志（可选 JSONL）
 
@@ -68,7 +68,7 @@ class _GuardedBridge:
 
 
 class Manager:
-    """管理 zeroOS 的单例：懒连接串口、工具等级过滤、审计日志、Agent 循环。"""
+    """管理 zeroAOS 的单例：懒连接串口、工具等级过滤、审计日志、Agent 循环。"""
 
     def __init__(self, serial_host="127.0.0.1", serial_port=5621,
                  allow_destructive=False, audit_file=None):
@@ -175,7 +175,7 @@ class Manager:
     # ---------------- 工具调用 ----------------
 
     def call(self, name, args=""):
-        """调用一个 zeroOS 工具；destructive/system 未开启时直接拒绝。
+        """调用一个 zeroAOS 工具；destructive/system 未开启时直接拒绝。
 
         返回内核的 result 字典（ok 时），或者拒绝时的
         {"outcome": "denied_by_api", "output": "destructive tools disabled"}。
@@ -489,13 +489,13 @@ def _is_loopback(host):
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="python3 -m agent.server",
-        description="zeroOS 管理 API：通过 HTTP JSON 让外部程序调用 zeroOS 工具、跑 Agent 循环。")
+        description="zeroAOS 管理 API：通过 HTTP JSON 让外部程序调用 zeroAOS 工具、跑 Agent 循环。")
     parser.add_argument("--host", default="127.0.0.1",
                         help="HTTP 监听地址（默认 127.0.0.1；绑非本机地址必须给 --token）")
     parser.add_argument("--port", type=int, default=8765, help="HTTP 端口（默认 8765）")
-    parser.add_argument("--serial-host", default="127.0.0.1", help="zeroOS 串口 TCP 地址")
+    parser.add_argument("--serial-host", default="127.0.0.1", help="zeroAOS 串口 TCP 地址")
     parser.add_argument("--serial-port", type=int, default=5621,
-                        help="zeroOS 串口 TCP 端口（QEMU -serial tcp:...，默认 5621）")
+                        help="zeroAOS 串口 TCP 端口（QEMU -serial tcp:...，默认 5621）")
     parser.add_argument("--token", default=os.environ.get("ZERO_API_TOKEN"),
                         help="API 令牌；也可用环境变量 ZERO_API_TOKEN")
     parser.add_argument("--allow-destructive", action="store_true",
@@ -516,7 +516,7 @@ def main(argv=None):
     server = APIServer((args.host, args.port), manager, token=args.token, cors=cors)
 
     sys.stderr.write(
-        "[api] zeroOS 管理 API 已启动: http://%s:%d（串口 %s:%d, 破坏性工具: %s, 鉴权: %s）\n" % (
+        "[api] zeroAOS 管理 API 已启动: http://%s:%d（串口 %s:%d, 破坏性工具: %s, 鉴权: %s）\n" % (
             args.host, args.port, args.serial_host, args.serial_port,
             "允许" if args.allow_destructive else "拒绝",
             "开" if args.token else "关"))

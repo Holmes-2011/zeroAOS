@@ -49,7 +49,7 @@ void isr_handler(struct registers *regs) {
     if (regs->int_no < 32) {
         /* 屏幕和串口都打：屏幕给人看，串口给测试和调试看 */
         console_set_color(VGA_LIGHT_RED);
-        console_write("\nzeroOS kernel: CPU exception -> ");
+        console_write("\nzeroAOS kernel: CPU exception -> ");
         console_write(exception_messages[regs->int_no]);
         console_write(" at EIP ");
         console_write_hex(regs->eip);
@@ -84,32 +84,32 @@ void isr_handler(struct registers *regs) {
 void kmain(void) {
     /* 启动日志只走串口：屏幕留给用户，不打一堆调试信息 */
     serial_init();
-    serial_write_string("zeroOS kernel v0.9: entered protected mode, kmain() started\n");
+    serial_write_string("zeroAOS kernel v0.9: entered protected mode, kmain() started\n");
 
     idt_install();
-    serial_write_string("zeroOS kernel v0.9: IDT installed, CPU exceptions now caught\n");
+    serial_write_string("zeroAOS kernel v0.9: IDT installed, CPU exceptions now caught\n");
 
     pic_remap(0x20, 0x28);   /* 把 IRQ0~15 挪到 32~47 号，避开和 CPU 异常撞车 */
     pic_mask_all();
     pit_init(100);
     pic_unmask_irq(0);
-    serial_write_string("zeroOS kernel v0.9: PIT at 100 Hz, IRQ0 enabled\n");
+    serial_write_string("zeroAOS kernel v0.9: PIT at 100 Hz, IRQ0 enabled\n");
     keyboard_init();
     pic_unmask_irq(1);
-    serial_write_string("zeroOS kernel v0.9: PS/2 keyboard on IRQ1 enabled\n");
+    serial_write_string("zeroAOS kernel v0.9: PS/2 keyboard on IRQ1 enabled\n");
 
     /* 内存：先有物理页分配，分页要从它那里拿页表；堆又要靠分页把页映射过去 */
     pmm_init();
-    serial_write_string("zeroOS kernel v0.9: physical memory manager ready\n");
+    serial_write_string("zeroAOS kernel v0.9: physical memory manager ready\n");
     paging_init();
-    serial_write_string("zeroOS kernel v0.9: paging enabled, page 0 unmapped\n");
+    serial_write_string("zeroAOS kernel v0.9: paging enabled, page 0 unmapped\n");
     heap_init();
-    serial_write_string("zeroOS kernel v0.9: kernel heap ready at 0xD0000000\n");
+    serial_write_string("zeroAOS kernel v0.9: kernel heap ready at 0xD0000000\n");
 
     __asm__ __volatile__("sti");
 
     vga_clear();
-    serial_write_string("zeroOS kernel v0.9: shell ready on screen and COM1\n");
+    serial_write_string("zeroAOS kernel v0.9: shell ready on screen and COM1\n");
 
     /* 想验证异常处理确实生效，可以临时取消下面这行注释，触发一次除零异常：
        屏幕和串口都会打印 "Division By Zero" 然后安全停机，而不是让 QEMU 窗口静默重启
@@ -117,7 +117,7 @@ void kmain(void) {
     */
 
     console_set_color(VGA_WHITE);
-    console_write("zeroOS v0.9\n");
+    console_write("zeroAOS v0.9\n");
     console_set_color(VGA_LIGHT_GREY);
     console_write("Type 'help' for a list of commands.\n\n");
 

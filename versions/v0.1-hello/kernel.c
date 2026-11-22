@@ -32,7 +32,7 @@ void clear_screen(void) {
 
 void kmain(void) {
     clear_screen();   /* 实模式阶段的 BIOS 输出还留在显存里，先清一遍再打印，画面才干净 */
-    print_string("Hello from the C kernel, zeroOS says hi!", 0, 0, 0x0f);
+    print_string("Hello from the C kernel, zeroAOS says hi!", 0, 0, 0x0f);
 
     while (1) {
         __asm__ __volatile__("hlt");   /* 没事干就让 CPU 休息，别空转烧电 */

@@ -11,7 +11,7 @@ static struct win {
     const char *title;
     unsigned int bar;
 } wins[2] = {
-    {  80,  80, 380, 220, "zeroOS v0.19", 0x003366CC },
+    {  80,  80, 380, 220, "zeroAOS v0.19", 0x003366CC },
     { 560, 160, 380, 240, "Mouse & Windows", 0x00206060 },
 };
 static int focus = 1;          /* 最后画的在最上面 */

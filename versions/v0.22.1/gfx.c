@@ -195,7 +195,7 @@ void gfx_demo(void) {
 
     /* 标题用控制台画（串口也会有一份），画在左上角的空白处 */
     gfx_set_cursor(2, 2);
-    console_write("zeroOS v0.22.1 -- framebuffer ");
+    console_write("zeroAOS v0.22.1 -- framebuffer ");
     console_write_dec((unsigned int) gw);
     console_write("x");
     console_write_dec((unsigned int) gh);

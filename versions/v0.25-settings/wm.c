@@ -1,0 +1,1108 @@
+#include "wm.h"
+#include "gfx.h"
+#include "mouse.h"
+#include "usb.h"
+#include "keyboard.h"
+#include "console.h"
+#include "time.h"
+#include "heap.h"
+#include "bridge.h"
+#include "term.h"
+#include "shell.h"
+#include "net.h"
+#include "settings.h"
+#include "pmm.h"
+#include "tools.h"
+#include "io.h"
+#include "serial.h"
+
+/* v0.26：桌面应用化。Terminal / Settings 是桌面上的两个应用图标：
+   单击启动（或切回）应用，标题栏 x 关闭应用，任务栏按钮是第二入口。
+
+   v0.25：观感 + 交互
+   - 画面（CPU 绘制，guest 没有 GPU 驱动）：平滑渐变背景 + 网格 + 右上柔光、
+     圆角应用图标（终端 / 齿轮都是画出来的）、圆角窗口 + 多层柔化阴影、渐变任务栏
+   - 长按图标约 0.45 秒进入拖动，松手吸附到 16px 网格；短按仍然启动应用
+   - 所有"半透明 / 圆角"都是整数 alpha 混合，不依赖 GPU / 浮点 */
+
+#define N_WINS 2                 /* 0 = Terminal, 1 = Settings */
+
+struct win {
+    int x, y, w, h;
+    const char *title;
+    unsigned int accent;
+    int visible;
+};
+
+static struct win wins[N_WINS] = {
+    {  24,  56, 760, 546, "Terminal", 0x001F6FEB, 0 },
+    { 540, 150, 460, 280, "Settings", 0x002F8F5B, 0 },
+};
+static int focus = -1;
+static int dragging = -1;
+static int drag_dx, drag_dy;
+static int mx = GFX_WIDTH / 2, my = GFX_HEIGHT / 2;
+static int buttons;
+static int prev_buttons;
+
+/* ---- v0.25：桌面应用图标（位置可长按拖动） ---- */
+
+#define ICON_SIZE 64
+#define ICON_LABEL_GAP 6
+#define ICON_W ICON_SIZE
+#define ICON_H (ICON_SIZE + ICON_LABEL_GAP + 16)
+#define N_ICONS 2
+
+#define LONG_PRESS_MS 450
+#define DRAG_STEP     16          /* 松手吸附网格 */
+
+struct app_icon {
+    const char *label;
+    int win;
+    unsigned int top;             /* 磁贴渐变上 */
+    unsigned int bottom;          /* 磁贴渐变下 */
+};
+
+static const struct app_icon icons[N_ICONS] = {
+    { "Terminal", 0, 0x004A86D0, 0x001E3A5E },
+    { "Settings", 1, 0x0046C083, 0x001F6647 },
+};
+static int icon_x[N_ICONS] = { 32, 136 };
+static int icon_y[N_ICONS] = { 620, 620 };
+
+static int icon_press = -1;       /* 按住的图标 */
+static int icon_drag = -1;        /* 长按后进入拖动的图标 */
+static unsigned int press_ms;
+static int press_mx, press_my, press_moved;
+static int icon_off_x, icon_off_y;
+
+#define TASKBAR_H 28
+#define SHADOW    6
+
+#define TB_BTN_X(i) (150 + (i) * 130)
+#define TB_BTN_W    120
+
+#define SETTINGS_TABS 4
+#define SET_TAB_Y(w)    ((w)->y + 30)
+#define SET_TAB_H       24
+#define SET_TAB_W(w)    (((w)->w - 24) / SETTINGS_TABS)
+#define SET_TAB_X(w, i) ((w)->x + 12 + (i) * SET_TAB_W(w))
+#define SET_ROW_H       34
+#define SET_CHIP_W      88
+#define SET_CHIP_X(w)   ((w)->x + (w)->w - 12 - SET_CHIP_W)
+#define SET_ROW_Y(w, i) ((w)->y + 64 + (i) * SET_ROW_H)
+#define SET_RESET_Y(w)  ((w)->y + (w)->h - 46)
+
+/* ---- 整数绘图工具 ---- */
+
+static int isqrt(int v) {
+    int r = 0, b = 1 << 15;
+    if (v <= 0) return 0;
+    while (b > 0) {
+        int t = r + b;
+        if (v >= t * t) r = t;
+        b >>= 1;
+    }
+    return r;
+}
+
+static unsigned int mix(unsigned int a, unsigned int b, int t) {
+    int ar = (int) ((a >> 16) & 0xFF), ag = (int) ((a >> 8) & 0xFF), ab = (int) (a & 0xFF);
+    int br = (int) ((b >> 16) & 0xFF), bg = (int) ((b >> 8) & 0xFF), bb = (int) (b & 0xFF);
+    int r = ar + ((br - ar) * t) / 255;
+    int g = ag + ((bg - ag) * t) / 255;
+    int bl = ab + ((bb - ab) * t) / 255;
+    return ((unsigned int) r << 16) | ((unsigned int) g << 8) | (unsigned int) bl;
+}
+
+static void blend_px(int x, int y, unsigned int color, int alpha) {
+    unsigned int dst;
+    if (alpha <= 0) return;
+    if (alpha > 255) alpha = 255;
+    dst = gfx_get_draw_pixel(x, y);
+    gfx_putpixel_safe(x, y, mix(dst, color, alpha));
+}
+
+static void blend_rect(int x, int y, int w, int h, unsigned int color, int alpha) {
+    int i, j;
+    for (j = 0; j < h; j++)
+        for (i = 0; i < w; i++)
+            blend_px(x + i, y + j, color, alpha);
+}
+
+/* 圆角矩形（竖直渐变），用行内缩实现圆角：角落像素不画，露出背景 */
+static void round_tile(int x, int y, int w, int h, int r, unsigned int top, unsigned int bottom) {
+    int row;
+    for (row = 0; row < h; row++) {
+        int inset = 0;
+        unsigned int c = mix(top, bottom, h > 1 ? row * 255 / (h - 1) : 0);
+        if (row < r) {
+            int k = r - 1 - row;
+            inset = r - isqrt(r * r - k * k);
+        } else if (row >= h - r) {
+            int k = row - (h - r);
+            inset = r - isqrt(r * r - k * k);
+        }
+        gfx_fill_rect(x + inset, y + row, w - 2 * inset, 1, c);
+    }
+}
+
+/* 四角 8x8：先把底层像素存下来，画完窗口再把角落"挖"回圆角 */
+#define CORNER 8
+static void save_corners(int x, int y, int w, int h, unsigned int saved[4][CORNER * CORNER]) {
+    int c, i, j;
+    for (c = 0; c < 4; c++) {
+        int ox = (c == 0 || c == 2) ? 0 : w - CORNER;
+        int oy = (c < 2) ? 0 : h - CORNER;
+        for (j = 0; j < CORNER; j++)
+            for (i = 0; i < CORNER; i++)
+                saved[c][j * CORNER + i] = gfx_get_draw_pixel(x + ox + i, y + oy + j);
+    }
+}
+
+static void restore_corners(int x, int y, int w, int h, int r,
+                            unsigned int saved[4][CORNER * CORNER]) {
+    int c, i, j;
+    for (c = 0; c < 4; c++) {
+        int ox = (c == 0 || c == 2) ? 0 : w - CORNER;
+        int oy = (c < 2) ? 0 : h - CORNER;
+        int cx = (c == 0 || c == 2) ? r - 1 : CORNER - r;
+        int cy = (c < 2) ? r - 1 : CORNER - r;
+        for (j = 0; j < CORNER; j++) {
+            for (i = 0; i < CORNER; i++) {
+                int dx = i - cx, dy = j - cy;
+                int d2 = dx * dx + dy * dy;
+                if (d2 >= r * r) {
+                    gfx_putpixel_safe(x + ox + i, y + oy + j, saved[c][j * CORNER + i]);
+                } else if (d2 >= (r - 1) * (r - 1)) {
+                    blend_px(x + ox + i, y + oy + j, saved[c][j * CORNER + i], 150);
+                }
+            }
+        }
+    }
+}
+
+static int round_win = 1;         /* 拖动精灵捕获时关掉，避免把旧画面混进角落 */
+
+/* ---- 设置 → 实际颜色 ---- */
+
+static int shadows_on(void) { return settings_get(SET_SHADOW) != 0; }
+
+/* 强调色：标题栏 / 任务栏 / 页签共用 */
+static unsigned int accent_color(void) {
+    switch (settings_get(SET_ACCENT)) {
+    case 1:  return 0x002F8F5B;
+    case 2:  return 0x007C4DFF;
+    case 3:  return 0x00E07B39;
+    default: return 0x001F6FEB;
+    }
+}
+
+static unsigned int term_fg_color(void) {
+    switch (settings_get(SET_TERM_FG)) {
+    case 1:  return 0x0033E066;
+    case 2:  return 0x00F0A020;
+    default: return 0x00D8DEE9;
+    }
+}
+
+/* 每一行的背景色（主题色公式和 v0.24 完全一致，GUI 像素测试按它取样） */
+static unsigned int bg_color(int y) {
+    unsigned int b = (unsigned int) (y * 120 / GFX_HEIGHT);
+    switch (settings_get(SET_BG)) {
+    case 1:
+        return ((b / 6) << 16) | (((b / 2) + 24) << 8) | (b + 64);
+    case 2:
+        return ((b + 96) << 16) | (((b / 2) + 24) << 8) | ((b / 4) + 24);
+    default:
+        return ((b / 2) << 16) | (((b / 2) + 8) << 8) | (b + 24);
+    }
+}
+
+/* ---- 背景：渐变 + 细网格 + 右上柔光 ---- */
+
+static void draw_wallpaper(int x, int y, int w, int h) {
+    int yy, xx;
+    for (yy = y; yy < y + h; yy++) {
+        if (yy < 0 || yy >= GFX_HEIGHT) continue;
+        gfx_fill_rect(x, yy, w, 1, bg_color(yy));
+    }
+    if (settings_get(SET_GRID)) {
+        for (yy = ((y + 95) / 96) * 96; yy < y + h; yy += 96)
+            blend_rect(x, yy, w, 1, 0x00FFFFFF, 9);
+        for (xx = ((x + 95) / 96) * 96; xx < x + w; xx += 96)
+            blend_rect(xx, y, 1, h, 0x00FFFFFF, 7);
+    }
+
+    {   /* 右上角的柔光：alpha 按距离平方衰减，不需要开方 */
+        const int cx = 820, cy = 120, R = 300, R2 = 300 * 300;
+        int x0 = cx - R, x1 = cx + R, y0 = cy - R, y1 = cy + R;
+        int py, px;
+        if (x0 < x) x0 = x;
+        if (y0 < y) y0 = y;
+        if (x1 > x + w) x1 = x + w;
+        if (y1 > y + h) y1 = y + h;
+        for (py = y0; py < y1; py++) {
+            for (px = x0; px < x1; px++) {
+                int dx = px - cx, dy = py - cy;
+                int d2 = dx * dx + dy * dy;
+                if (d2 < R2) blend_px(px, py, 0x004F7FD0, (R2 - d2) * 46 / R2);
+            }
+        }
+    }
+}
+
+/* ---- 桌面小部件（控件）：时钟 + 系统状态 ---- */
+
+static int cmos_read(int reg) {
+    outb(0x70, (unsigned char) reg);
+    return inb(0x71);
+}
+
+static int bcd_to_bin(int v) { return (v & 0x0F) + ((v >> 4) * 10); }
+
+static void rtc_now(int *year, int *mon, int *day, int *hour, int *min, int *sec) {
+    int i = 0;
+    int r;
+    while ((cmos_read(0x0A) & 0x80) && i < 200000) i++;
+    r = cmos_read(0x0B);
+    *sec = cmos_read(0x00);
+    *min = cmos_read(0x02);
+    *hour = cmos_read(0x04);
+    *day = cmos_read(0x07);
+    *mon = cmos_read(0x08);
+    *year = cmos_read(0x09);
+    if (!(r & 0x04)) {
+        *sec = bcd_to_bin(*sec); *min = bcd_to_bin(*min); *hour = bcd_to_bin(*hour);
+        *day = bcd_to_bin(*day); *mon = bcd_to_bin(*mon); *year = bcd_to_bin(*year);
+    }
+    if (!(r & 0x02)) {
+        int pm = *hour & 0x80;
+        *hour &= 0x7F;
+        if (pm && *hour != 12) *hour += 12;
+        if (!pm && *hour == 12) *hour = 0;
+    }
+    *year += 2000;
+}
+
+static void put2(char *p, int v) { p[0] = (char) ('0' + v / 10); p[1] = (char) ('0' + v % 10); }
+
+static int append_num(char *p, unsigned int v) {
+    char tmp[10];
+    int n = 0, i;
+    do { tmp[n++] = (char) ('0' + v % 10); v /= 10; } while (v);
+    for (i = 0; i < n; i++) p[i] = tmp[n - 1 - i];
+    return n;
+}
+
+static int copy_str(char *p, const char *s) {
+    int n = 0;
+    while (*s) p[n++] = *s++;
+    return n;
+}
+
+static void widget_panel(int x, int y, int w, int h) {
+    round_tile(x, y, w, h, 10, 0x002B3644, 0x00121A23);
+    blend_rect(x + 12, y, w - 24, 1, 0x00FFFFFF, 70);
+    gfx_fill_rect(x + 1, y + h - 1, w - 2, 1, 0x00080D12);
+}
+
+static void draw_clock_widget(void) {
+    int x = GFX_WIDTH - 236, y = 24, w = 212, h = 88;
+    int Y, Mo, D, H, Mi, S;
+    char t[10], d[11];
+    widget_panel(x, y, w, h);
+    rtc_now(&Y, &Mo, &D, &H, &Mi, &S);
+    put2(t, H); t[2] = ':'; put2(t + 3, Mi); t[5] = ':'; put2(t + 6, S); t[8] = 0;
+    d[0] = (char) ('0' + (Y / 1000) % 10); d[1] = (char) ('0' + (Y / 100) % 10);
+    d[2] = (char) ('0' + (Y / 10) % 10);  d[3] = (char) ('0' + Y % 10);
+    d[4] = '-'; put2(d + 5, Mo); d[7] = '-'; put2(d + 8, D); d[10] = 0;
+    gfx_text_alpha(x + 14, y + 10, "CLOCK (RTC / UTC)", 0x00A7BCD2);
+    gfx_text_alpha(x + 14, y + 34, t, 0x00F2F6FA);
+    gfx_text_alpha(x + 14, y + 56, d, 0x00A7BCD2);
+}
+
+static void draw_stats_widget(void) {
+    int x = 24, y = 24, w = 252, h = 108;
+    struct heap_stats hs;
+    char buf[40];
+    char *p;
+    heap_get_stats(&hs);
+    widget_panel(x, y, w, h);
+    gfx_text_alpha(x + 14, y + 10, "SYSTEM", 0x00A7BCD2);
+    p = buf; p += copy_str(p, "free pages   "); p += append_num(p, pmm_free_pages()); *p = 0;
+    gfx_text_alpha(x + 14, y + 32, buf, 0x00DDE5ED);
+    p = buf; p += copy_str(p, "heap used    "); p += append_num(p, hs.used / 1024); p += copy_str(p, " KB"); *p = 0;
+    gfx_text_alpha(x + 14, y + 50, buf, 0x00DDE5ED);
+    p = buf; p += copy_str(p, "tools        "); p += append_num(p, (unsigned int) tools_count()); *p = 0;
+    gfx_text_alpha(x + 14, y + 68, buf, 0x00DDE5ED);
+    {
+        unsigned int sec = time_ms() / 1000;
+        p = buf; p += copy_str(p, "uptime       ");
+        p += append_num(p, sec / 60); p += copy_str(p, "m ");
+        p += append_num(p, sec % 60); p += copy_str(p, "s"); *p = 0;
+    }
+    gfx_text_alpha(x + 14, y + 86, buf, 0x00DDE5ED);
+}
+
+static void draw_widgets(void) {
+    if (settings_get(SET_WIDGET_STATS)) draw_stats_widget();
+    if (settings_get(SET_WIDGET_CLOCK)) draw_clock_widget();
+}
+
+/* ---- 应用图标 ---- */
+
+static void draw_icon(int i) {
+    const struct app_icon *ic = &icons[i];
+    int x = icon_x[i], y = icon_y[i];
+    int len = 0;
+    char label[32];
+    while (ic->label[len] && len < 31) { label[len] = ic->label[len]; len++; }
+    label[len] = 0;
+
+    round_tile(x, y, ICON_SIZE, ICON_SIZE, 14, ic->top, ic->bottom);
+    /* 顶边高光 */
+    blend_rect(x + 14, y, ICON_SIZE - 28, 1, 0x00FFFFFF, 90);
+
+    if (i == 0) {                          /* Terminal：小窗口 + 提示符 */
+        gfx_fill_rect(x + 8, y + 12, 48, 5, 0x00D8DEE9);
+        gfx_fill_rect(x + 8, y + 17, 48, 32, 0x000E1116);
+        gfx_text_alpha(x + 12, y + 20, ">_", 0x0055E07A);
+        gfx_fill_rect(x + 12, y + 34, 28, 2, 0x009AA7B5);
+        gfx_fill_rect(x + 12, y + 39, 20, 2, 0x006F7F90);
+    } else {                               /* Settings：齿轮 */
+        int px, py, cxx = x + 32, cyy = y + 32;
+        for (py = -22; py <= 22; py++)
+            for (px = -22; px <= 22; px++) {
+                int d2 = px * px + py * py;
+                if (d2 <= 400 && d2 >= 144) gfx_putpixel_safe(cxx + px, cyy + py, 0x00E8EEF4);
+            }
+        gfx_fill_rect(cxx - 4, cyy - 24, 8, 8, 0x00E8EEF4);
+        gfx_fill_rect(cxx - 4, cyy + 16, 8, 8, 0x00E8EEF4);
+        gfx_fill_rect(cxx - 24, cyy - 4, 8, 8, 0x00E8EEF4);
+        gfx_fill_rect(cxx + 16, cyy - 4, 8, 8, 0x00E8EEF4);
+        gfx_fill_rect(cxx - 18, cyy - 18, 8, 8, 0x00E8EEF4);
+        gfx_fill_rect(cxx + 10, cyy - 18, 8, 8, 0x00E8EEF4);
+        gfx_fill_rect(cxx - 18, cyy + 10, 8, 8, 0x00E8EEF4);
+        gfx_fill_rect(cxx + 10, cyy + 10, 8, 8, 0x00E8EEF4);
+        for (py = -7; py <= 7; py++)
+            for (px = -7; px <= 7; px++)
+                if (px * px + py * py <= 49) gfx_putpixel_safe(cxx + px, cyy + py, mix(ic->top, ic->bottom, 200));
+    }
+
+    if (icon_drag == i) {                  /* 拖动中：亮一圈 */
+        gfx_fill_rect(x - 2, y - 2, ICON_SIZE + 4, 2, 0x00FFFFFF);
+        gfx_fill_rect(x - 2, y + ICON_SIZE, ICON_SIZE + 4, 2, 0x00FFFFFF);
+        gfx_fill_rect(x - 2, y - 2, 2, ICON_SIZE + 4, 0x00FFFFFF);
+        gfx_fill_rect(x + ICON_SIZE, y - 2, 2, ICON_SIZE + 4, 0x00FFFFFF);
+    }
+
+    /* 标签：先画深色偏移做阴影，再画白字 */
+    gfx_text_alpha(x + (ICON_SIZE - 8 * len) / 2 + 1, y + ICON_SIZE + ICON_LABEL_GAP + 1, label, 0x00101318);
+    gfx_text_alpha(x + (ICON_SIZE - 8 * len) / 2, y + ICON_SIZE + ICON_LABEL_GAP, label, 0x00F0F3F7);
+}
+
+static void draw_icons(void) {
+    int i;
+    for (i = 0; i < N_ICONS; i++) draw_icon(i);
+}
+
+/* ---- 任务栏：渐变 + 圆角按钮 ---- */
+
+static void draw_taskbar(void) {
+    int i;
+    int y0 = GFX_HEIGHT - TASKBAR_H;
+    gfx_fill_rect(0, y0, GFX_WIDTH, TASKBAR_H, 0x001B2430);
+    {
+        int r;
+        for (r = 0; r < TASKBAR_H; r++)
+            gfx_fill_rect(0, y0 + r, GFX_WIDTH, 1, mix(0x00223141, 0x000F151C, r * 255 / TASKBAR_H));
+    }
+    blend_rect(0, y0, GFX_WIDTH, 1, 0x00FFFFFF, 34);
+    gfx_text_alpha(10, y0 + 6, "zeroAOS v0.25", 0x00E6E9EE);
+
+    for (i = 0; i < N_WINS; i++) {
+        int bx = TB_BTN_X(i);
+        unsigned int top, bottom;
+        if (wins[i].visible) {
+            top = (i == focus) ? accent_color() : mix(accent_color(), 0x00181F28, 150);
+            bottom = mix(top, 0x00101820, 90);
+        } else {
+            top = 0x00263040;
+            bottom = 0x0018202A;
+        }
+        round_tile(bx, y0 + 4, TB_BTN_W, TASKBAR_H - 8, 7, top, bottom);
+        gfx_text_alpha(bx + 10, y0 + 6, wins[i].title, wins[i].visible ? 0x00F2F5F9 : 0x0093A0AE);
+        if (i == focus) gfx_fill_rect(bx + 12, y0 + TASKBAR_H - 6, TB_BTN_W - 24, 2, 0x00FFFFFF);
+    }
+
+    round_tile(GFX_WIDTH - 70, y0 + 4, 62, TASKBAR_H - 8, 7, 0x00C05050, 0x00802A2A);
+    gfx_text_alpha(GFX_WIDTH - 60, y0 + 6, "Exit", 0x00FFFFFF);
+
+    {
+        unsigned int sec = time_ms() / 1000;
+        char buf[16];
+        int n = 0;
+        unsigned int mm = sec / 60, ss = sec % 60;
+        buf[n++] = 'u'; buf[n++] = 'p'; buf[n++] = ' ';
+        if (mm >= 10) buf[n++] = (char) ('0' + (mm / 10) % 10);
+        buf[n++] = (char) ('0' + mm % 10);
+        buf[n++] = ':';
+        buf[n++] = (char) ('0' + (ss / 10) % 6);
+        buf[n++] = (char) ('0' + ss % 10);
+        buf[n] = 0;
+        gfx_text_alpha(GFX_WIDTH - 150, y0 + 6, buf, 0x009FB9CE);
+    }
+}
+
+static void full_redraw(void);
+
+#define TERM_X(w) ((w)->x + 4)
+#define TERM_Y(w) ((w)->y + 30)
+
+static void term_draw_row(struct win *w, int r) {
+    int c, x0 = TERM_X(w), y0 = TERM_Y(w) + r * 16;
+    unsigned int fg = term_fg_color();
+    gfx_fill_rect(x0, y0, w->w - 8, 16, 0x000E1116);
+    for (c = 0; c < TERM_COLS; c++) {
+        char ch = term_cell(r, c);
+        char buf[2];
+        if (!ch || ch == ' ') continue;
+        buf[0] = ch; buf[1] = 0;
+        gfx_text_alpha(x0 + c * 8, y0, buf, fg);
+    }
+}
+
+static void term_draw_cursor(struct win *w) {
+    int r = term_cursor_row(), c = term_cursor_col();
+    if (r < 0 || r >= TERM_ROWS) return;
+    gfx_fill_rect(TERM_X(w) + c * 8, TERM_Y(w) + r * 16 + 15, 8, 1, term_fg_color());
+}
+
+static void term_draw_all(struct win *w) {
+    int r;
+    for (r = 0; r < TERM_ROWS; r++) {
+        term_draw_row(w, r);
+        term_row_clean(r);
+    }
+    term_draw_cursor(w);
+}
+
+struct set_row {
+    enum settings_key key;
+    const char *label;
+};
+
+static const struct set_row rows_theme[] = {
+    { SET_BG, "Background" }, { SET_ACCENT, "Accent color" }, { SET_TERM_FG, "Terminal text" },
+    { SET_SHADOW, "Window shadows" }, { SET_GRID, "Background grid" },
+};
+static const struct set_row rows_dev[] = {
+    { SET_IDLE_EXIT, "Idle exit (60 s)" }, { SET_TELSTREAM, "Telemetry stream" },
+};
+static const struct set_row rows_api[] = {
+    { SET_API, "Kernel UDP API" },
+};
+static const struct set_row rows_widgets[] = {
+    { SET_WIDGET_CLOCK, "Clock widget" }, { SET_WIDGET_STATS, "Stats widget" },
+};
+
+static int settings_page;
+
+static const char *tab_name(int i) {
+    static const char *names[SETTINGS_TABS] = { "Theme", "Developer", "API", "Widgets" };
+    return (i >= 0 && i < SETTINGS_TABS) ? names[i] : "?";
+}
+
+static const struct set_row *page_rows(int page, int *n) {
+    switch (page) {
+    case 0: *n = 5; return rows_theme;
+    case 1: *n = 2; return rows_dev;
+    case 2: *n = 1; return rows_api;
+    default: *n = 2; return rows_widgets;
+    }
+}
+
+static int tab_len(int i) {
+    const char *p = tab_name(i);
+    int n = 0;
+    while (p[n]) n++;
+    return n;
+}
+
+static int copy_str(char *p, const char *s);
+static int append_num(char *p, unsigned int v);
+
+static void draw_settings_body(struct win *w) {
+    int page = settings_page, n = 0, i;
+    const struct set_row *rows = page_rows(page, &n);
+    int x = w->x, y = w->y;
+
+    gfx_fill_rect(x, y + 26, w->w, w->h - 26, 0x00ECEEF2);
+    gfx_text_alpha(x + 12, y + 30, "in memory: resets on reboot", 0x00666F7A);
+
+    for (i = 0; i < SETTINGS_TABS; i++) {
+        int tx = SET_TAB_X(w, i);
+        int active = (i == page);
+        if (active) {
+            round_tile(tx, SET_TAB_Y(w), SET_TAB_W(w), SET_TAB_H, 6, accent_color(),
+                       mix(accent_color(), 0x00101820, 120));
+        } else {
+            round_tile(tx, SET_TAB_Y(w), SET_TAB_W(w), SET_TAB_H, 6, 0x00D8DDE4, 0x00BFC7D1);
+        }
+        gfx_text_alpha(tx + (SET_TAB_W(w) - 8 * tab_len(i)) / 2, SET_TAB_Y(w) + 4,
+                       tab_name(i), active ? 0x00FFFFFF : 0x00303844);
+    }
+
+    for (i = 0; i < n; i++) {
+        enum settings_key k = rows[i].key;
+        int ry = SET_ROW_Y(w, i);
+        if (i & 1) gfx_fill_rect(x + 6, ry, w->w - 12, SET_ROW_H - 4, 0x00E3E6EB);
+        gfx_text_alpha(x + 12, ry + 10, rows[i].label, 0x00101418);
+        round_tile(SET_CHIP_X(w), ry + 5, SET_CHIP_W, 24, 6,
+                   mix(accent_color(), 0x00FFFFFF, 40), mix(accent_color(), 0x00101820, 60));
+        gfx_text_alpha(SET_CHIP_X(w) + 8, ry + 8,
+                       settings_value_name(k, settings_get(k)), 0x00FFFFFF);
+    }
+
+    {   /* 每页的补充信息 */
+        char buf[48];
+        char *p;
+        int ly = SET_ROW_Y(w, n + 1);
+        if (page == 1) {
+            p = buf; p += copy_str(p, "developer mode   "); p += append_num(p, (unsigned int) tools_devmode()); *p = 0;
+            gfx_text_alpha(x + 12, ly, buf, 0x00586270);
+            p = buf; p += copy_str(p, "registered tools "); p += append_num(p, (unsigned int) tools_count()); *p = 0;
+            gfx_text_alpha(x + 12, ly + 18, buf, 0x00586270);
+        } else if (page == 2) {
+            gfx_text_alpha(x + 12, ly, "UDP  10.0.2.15:7000  (status / tools / call)", 0x00586270);
+            gfx_text_alpha(x + 12, ly + 18, "HTTP agent/server.py --port 8765", 0x00586270);
+            gfx_text_alpha(x + 12, ly + 36, "MCP  python3 -m agent.mcp_stdio", 0x00586270);
+        } else if (page == 3) {
+            gfx_text_alpha(x + 12, ly, "widgets are drawn on the wallpaper, behind windows", 0x00586270);
+        }
+    }
+
+    round_tile(x + 12, SET_RESET_Y(w), 124, 24, 6, 0x00D95858, 0x00A03030);
+    gfx_text_alpha(x + 20, SET_RESET_Y(w) + 4, "reset defaults", 0x00FFFFFF);
+    gfx_text_alpha(x + 148, SET_RESET_Y(w) + 4, "click a value / tab", 0x00666F7A);
+}
+
+/* 窗口：先画柔化阴影，再画主体，最后把四角"挖"回圆角 */
+static void draw_window(int idx) {
+    struct win *w = &wins[idx];
+    int x = w->x, y = w->y;
+    int i;
+    unsigned int saved[4][CORNER * CORNER];
+    int rounded = round_win;
+
+    if (rounded) save_corners(x, y, w->w, w->h, saved);
+
+    if (shadows_on()) {
+        for (i = 1; i <= 12; i++) {
+            int a = 4 + i;
+            blend_rect(x - i, y - i + 8, w->w + 2 * i, 2, 0x0010151C, a);
+            blend_rect(x - i, y + w->h + i - 10, w->w + 2 * i, 2, 0x0010151C, a);
+            blend_rect(x - i, y - i + 8, 2, w->h + 2 * i - 4, 0x0010151C, a);
+            blend_rect(x + w->w + i - 2, y - i + 8, 2, w->h + 2 * i - 4, 0x0010151C, a);
+        }
+    }
+
+    /* 边框 */
+    gfx_fill_rect(x - 1, y - 1, w->w + 2, w->h + 2, idx == focus ? 0x00E2E8F0 : 0x00505C68);
+    /* 标题栏：双色渐变 + 顶部高光 */
+    for (i = 0; i < 26; i++) {
+        unsigned int a = accent_color(), b = mix(a, 0x00101820, 150);
+        gfx_fill_rect(x, y + i, w->w, 1, mix(a, b, i * 255 / 25));
+    }
+    blend_rect(x, y, w->w, 1, 0x00FFFFFF, 70);
+    gfx_fill_rect(x, y + 25, w->w, 1, 0x00101820);
+    /* 关闭按钮 */
+    round_tile(x + w->w - 20, y + 7, 12, 12, 4, 0x00E06060, 0x00B03838);
+    gfx_text_alpha(x + w->w - 18, y + 4, "x", 0x00FFFFFF);
+    gfx_text_alpha(x + 10, y + 5, w->title, 0x00FFFFFF);
+
+    if (idx == 0) {
+        gfx_fill_rect(x, y + 26, w->w, w->h - 26, 0x000E1116);
+        term_draw_all(w);
+    } else {
+        draw_settings_body(w);
+    }
+
+    if (rounded) restore_corners(x, y, w->w, w->h, 8, saved);
+}
+
+static void draw_all_windows(int exclude) {
+    int i;
+    for (i = 0; i < N_WINS; i++) {
+        if (i == exclude || i == focus) continue;
+        if (wins[i].visible) draw_window(i);
+    }
+    if (focus >= 0 && focus != exclude && wins[focus].visible) draw_window(focus);
+}
+
+static void scene_rect_ex(int x, int y, int w, int h, int exclude) {
+    gfx_set_clip(x, y, w, h);
+    draw_wallpaper(x, y, w, h);
+    draw_widgets();
+    draw_icons();
+    draw_all_windows(exclude);
+    draw_taskbar();
+    gfx_reset_clip();
+}
+
+static void scene_rect(int x, int y, int w, int h) {
+    scene_rect_ex(x, y, w, h, -1);
+}
+
+static void draw_cursor_front(void) {
+    static const unsigned char arrow[12] = {
+        0x80, 0xC0, 0xE0, 0xF0, 0xF8, 0xFC, 0xFE, 0xF8, 0xD8, 0x88, 0x08, 0x00
+    };
+    int i, b;
+    for (i = 0; i < 12; i++) {
+        for (b = 0; b < 8; b++) {
+            if (arrow[i] & (0x80 >> b)) gfx_front_pixel(mx + b, my + i, 0x00000000);
+            else if (b == 0 && i < 11) gfx_front_pixel(mx + b, my + i, 0x00FFFFFF);
+        }
+    }
+}
+
+static void present_rect(int x, int y, int w, int h) {
+    gfx_present(x, y, w, h);
+    draw_cursor_front();
+}
+
+/* ---- 窗口拖动（拖动时预渲染精灵，每帧只做内存拷贝） ---- */
+
+static unsigned int *drag_sprite;
+static int sprite_w, sprite_h, sprite_ok;
+#define DRAG_M (SHADOW + 8)
+
+static void drag_start(int idx) {
+    struct win *w = &wins[idx];
+    int sw = w->w;
+    int sh = w->h;
+    int ox = w->x, oy = w->y;
+
+    if (drag_sprite && (sprite_w != sw || sprite_h != sh)) {
+        kfree(drag_sprite);
+        drag_sprite = 0;
+    }
+    if (!drag_sprite) {
+        drag_sprite = (unsigned int *) kmalloc((unsigned int) (sw * sh * 4));
+        sprite_w = sw;
+        sprite_h = sh;
+    }
+    if (!drag_sprite) {
+        sprite_ok = 0;
+        dragging = idx;
+        return;
+    }
+
+    w->x = 0;
+    w->y = 0;
+    gfx_set_clip(0, 0, sw, sh);
+    round_win = 0;                       /* 精灵里不做圆角（底层像素不可信） */
+    draw_window(idx);
+    round_win = 1;
+    gfx_capture(drag_sprite, 0, 0, sw, sh);
+    gfx_reset_clip();
+    w->x = ox;
+    w->y = oy;
+
+    scene_rect_ex(0, 0, GFX_WIDTH, GFX_HEIGHT, idx);
+    gfx_present_all();
+    draw_cursor_front();
+    sprite_ok = 1;
+    gfx_comp_start();
+    dragging = idx;
+}
+
+static void drag_finish(void) {
+    dragging = -1;
+    sprite_ok = 0;
+    full_redraw();
+}
+
+static void clamp_win(struct win *w) {
+    if (w->x < 2) w->x = 2;
+    if (w->y < 2) w->y = 2;
+    if (w->x + w->w > GFX_WIDTH - 2) w->x = GFX_WIDTH - 2 - w->w;
+    if (w->y + w->h > GFX_HEIGHT - TASKBAR_H - 2) w->y = GFX_HEIGHT - TASKBAR_H - 2 - w->h;
+}
+
+static int hit(int x, int y) {
+    int order[N_WINS], n = 0, i;
+    if (focus >= 0 && wins[focus].visible) order[n++] = focus;
+    for (i = N_WINS - 1; i >= 0; i--) {
+        if (i != focus && wins[i].visible) order[n++] = i;
+    }
+    for (i = 0; i < n; i++) {
+        struct win *w = &wins[order[i]];
+        if (x >= w->x && x < w->x + w->w && y >= w->y && y < w->y + w->h) return order[i];
+    }
+    return -1;
+}
+
+static int hit_icon(int x, int y) {
+    int i;
+    for (i = 0; i < N_ICONS; i++) {
+        if (x >= icon_x[i] && x < icon_x[i] + ICON_SIZE &&
+            y >= icon_y[i] && y < icon_y[i] + ICON_SIZE) return i;
+    }
+    return -1;
+}
+
+static void open_app(int idx) {
+    wins[idx].visible = 1;
+    focus = idx;
+    full_redraw();
+}
+
+static void close_app(int idx) {
+    wins[idx].visible = 0;
+    if (focus == idx) focus = -1;
+    full_redraw();
+}
+
+static int settings_click(int x, int y) {
+    struct win *w = &wins[1];
+    int i, n = 0;
+    const struct set_row *rows;
+
+    if (!w->visible) return 0;
+
+    for (i = 0; i < SETTINGS_TABS; i++) {
+        if (x >= SET_TAB_X(w, i) && x < SET_TAB_X(w, i) + SET_TAB_W(w) &&
+            y >= SET_TAB_Y(w) && y < SET_TAB_Y(w) + SET_TAB_H) {
+            settings_page = i;
+            full_redraw();
+            return 1;
+        }
+    }
+
+    rows = page_rows(settings_page, &n);
+    for (i = 0; i < n; i++) {
+        enum settings_key k = rows[i].key;
+        int ry = SET_ROW_Y(w, i);
+        if (x >= SET_CHIP_X(w) && x < SET_CHIP_X(w) + SET_CHIP_W &&
+            y >= ry + 5 && y < ry + 29) {
+            int v = (settings_get(k) + 1) % settings_value_count(k);
+            settings_set(k, v);
+            full_redraw();
+            return 1;
+        }
+    }
+
+    if (x >= w->x + 12 && x < w->x + 136 &&
+        y >= SET_RESET_Y(w) && y < SET_RESET_Y(w) + 24) {
+        settings_reset();
+        full_redraw();
+        return 1;
+    }
+    return 0;
+}
+
+/* ---- v0.25：长按图标拖动 ---- */
+
+static void clamp_icon(int i) {
+    if (icon_x[i] < 8) icon_x[i] = 8;
+    if (icon_y[i] < 40) icon_y[i] = 40;
+    if (icon_x[i] > GFX_WIDTH - ICON_SIZE - 8) icon_x[i] = GFX_WIDTH - ICON_SIZE - 8;
+    if (icon_y[i] > GFX_HEIGHT - TASKBAR_H - ICON_H - 8)
+        icon_y[i] = GFX_HEIGHT - TASKBAR_H - ICON_H - 8;
+}
+
+static void snap_icon(int i) {
+    icon_x[i] = ((icon_x[i] + DRAG_STEP / 2) / DRAG_STEP) * DRAG_STEP;
+    icon_y[i] = ((icon_y[i] + DRAG_STEP / 2) / DRAG_STEP) * DRAG_STEP;
+    clamp_icon(i);
+}
+
+static void redraw_icon_region(int i) {
+    int x = icon_x[i] - 4, y = icon_y[i] - 4;
+    int w = ICON_SIZE + 8, h = ICON_H + 8;
+    if (x < 0) { w += x; x = 0; }
+    if (y < 0) { h += y; y = 0; }
+    if (x + w > GFX_WIDTH) w = GFX_WIDTH - x;
+    if (y + h > GFX_HEIGHT) h = GFX_HEIGHT - y;
+    if (w <= 0 || h <= 0) return;
+    scene_rect(x, y, w, h);
+    present_rect(x, y, w, h);
+}
+
+static void icon_drag_move(void) {
+    int i = icon_drag;
+    int nx, ny, ox, oy;
+    if (i < 0) return;
+    nx = mx - icon_off_x;
+    ny = my - icon_off_y;
+    /* 先按旧位置清一遍，再改位置、画新位置（只重画两个小矩形，代价很小） */
+    ox = icon_x[i]; oy = icon_y[i];
+    redraw_icon_region(i);
+    icon_x[i] = nx; icon_y[i] = ny;
+    clamp_icon(i);
+    redraw_icon_region(i);
+    (void) ox; (void) oy;
+}
+
+static void full_redraw(void) {
+    gfx_reset_clip();
+    scene_rect(0, 0, GFX_WIDTH, GFX_HEIGHT);
+    gfx_present_all();
+    draw_cursor_front();
+}
+
+static int wm_active;
+
+void wm_run(int autostart) {
+    unsigned int last_input = time_ms();
+
+    if (wm_active) return;
+
+    if (!gfx_active()) {
+        console_write("desktop: no graphics mode\n");
+        return;
+    }
+    console_write(autostart
+        ? "desktop: graphical session (Exit powers off)\n"
+        : "desktop: ESC or the Exit button returns to the shell\n");
+    wm_active = 1;
+    term_init();
+    console_set_sink(term_putc);
+    console_write("zeroAOS v0.25 terminal\n");
+    console_write(autostart
+        ? "Click Terminal / Settings. Settings pages: Theme / Developer / API / Widgets. Long-press an icon to move it.\n\n"
+        : "Click Terminal / Settings. Settings pages: Theme / Developer / API / Widgets. Long-press an icon to move it. ESC returns.\n\n");
+    shell_prompt();
+    if (!gfx_back_start()) {
+        console_write("desktop: no memory for back buffer, running without it\n");
+    }
+
+    mx = GFX_WIDTH / 2;
+    my = GFX_HEIGHT / 2;
+    focus = -1;
+    dragging = -1;
+    buttons = 0;
+    prev_buttons = 0;
+    icon_press = -1;
+    icon_drag = -1;
+    settings_page = 0;
+    icon_x[0] = 32;  icon_y[0] = 620;
+    icon_x[1] = 136; icon_y[1] = 620;
+
+    full_redraw();
+
+    for (;;) {
+        bridge_poll();
+        net_poll();
+        {
+            int c = keyboard_getchar();
+            if (c == 27 && !autostart) break;
+            if (c >= 0) {
+                last_input = time_ms();
+                if (focus == 0) term_input_char((char) c);
+            }
+        }
+
+        {
+            int dx, dy, btn, ax, ay, ab;
+            int old_mx = mx, old_my = my;
+            int have = 0;
+
+            if (usb_tablet_poll(&ax, &ay, &ab)) {
+                mx = ax; my = ay; btn = ab; have = 1;
+            } else if (mouse_poll(&dx, &dy, &btn)) {
+                mx += dx; my += dy; have = 1;
+            }
+
+            if (have) {
+                last_input = time_ms();
+                if (mx < 0) mx = 0;
+                if (my < 0) my = 0;
+                if (mx >= GFX_WIDTH) mx = GFX_WIDTH - 1;
+                if (my >= GFX_HEIGHT) my = GFX_HEIGHT - 1;
+
+                if ((btn & 1) && !(prev_buttons & 1)) {        /* 按下 */
+                    int handled = 0, i;
+                    last_input = time_ms();
+                    press_ms = time_ms();
+                    press_mx = mx; press_my = my; press_moved = 0;
+                    icon_press = -1;
+
+                    if (my >= GFX_HEIGHT - TASKBAR_H) {
+                        handled = 1;
+                        if (mx >= GFX_WIDTH - 70) {
+                            if (autostart) machine_poweroff();
+                            break;
+                        }
+                        for (i = 0; i < N_WINS; i++) {
+                            if (mx >= TB_BTN_X(i) && mx < TB_BTN_X(i) + TB_BTN_W) {
+                                open_app(i);
+                                break;
+                            }
+                        }
+                    }
+
+                    if (!handled) {
+                        int ic = hit_icon(mx, my);
+                        if (ic >= 0) {
+                            icon_press = ic;            /* 等松手：短按启动，长按拖动 */
+                        } else {
+                            int w = hit(mx, my);
+                            if (w >= 0) {
+                                int changed = (w != focus);
+                                focus = w;
+                                if (my < wins[w].y + 26) {
+                                    if (mx >= wins[w].x + wins[w].w - 20 &&
+                                        mx < wins[w].x + wins[w].w - 8) {
+                                        close_app(w);
+                                    } else {
+                                        drag_dx = mx - wins[w].x;
+                                        drag_dy = my - wins[w].y;
+                                        drag_start(w);
+                                    }
+                                } else {
+                                    dragging = -1;
+                                    if (w == 1) settings_click(mx, my);
+                                    else if (changed) full_redraw();
+                                }
+                            }
+                        }
+                    }
+                } else if (!(btn & 1) && (prev_buttons & 1)) {  /* 松开 */
+                    if (icon_drag >= 0) {
+                        snap_icon(icon_drag);
+                        serial_write_string("wm: icon dropped\n");
+                        icon_drag = -1;
+                        full_redraw();
+                    } else if (icon_press >= 0 && !press_moved) {
+                        open_app(icons[icon_press].win);
+                    }
+                    icon_press = -1;
+                    if (dragging >= 0) drag_finish();
+                }
+
+                buttons = btn;
+                prev_buttons = btn;
+
+                if (dragging >= 0 && (btn & 1)) {
+                    struct win *w = &wins[dragging];
+                    int old_x = w->x, old_y = w->y;
+                    w->x = mx - drag_dx;
+                    w->y = my - drag_dy;
+                    clamp_win(w);
+                    if (w->x != old_x || w->y != old_y) {
+                        int x0 = (old_x < w->x ? old_x : w->x) - DRAG_M;
+                        int y0 = (old_y < w->y ? old_y : w->y) - DRAG_M;
+                        int x1 = (old_x > w->x ? old_x : w->x) + w->w + DRAG_M + 4;
+                        int y1 = (old_y > w->y ? old_y : w->y) + w->h + DRAG_M + 4;
+                        if (sprite_ok) {
+                            int i;
+                            gfx_comp_copy(x0, y0, x1 - x0, y1 - y0);
+                            if (shadows_on()) {
+                                for (i = 0; i < SHADOW; i++)
+                                    gfx_comp_fill(w->x - 2 + i, w->y + w->h - 2 + i, w->w + 4, 2, 0x0010151C);
+                                gfx_comp_fill(w->x + w->w, w->y + 8, SHADOW, w->h - 8, 0x0010151C);
+                            }
+                            gfx_comp_fill(w->x - 1, w->y - 1, w->w + 2, 1, 0x00D8DEE9);
+                            gfx_comp_fill(w->x - 1, w->y + w->h, w->w + 2, 1, 0x00D8DEE9);
+                            gfx_comp_fill(w->x - 1, w->y, 1, w->h, 0x00D8DEE9);
+                            gfx_comp_fill(w->x + w->w, w->y, 1, w->h, 0x00D8DEE9);
+                            gfx_comp_blit(drag_sprite, sprite_w, sprite_h,
+                                          w->x, w->y, x0, y0, x1 - x0, y1 - y0);
+                            gfx_present_comp(x0, y0, x1 - x0, y1 - y0);
+                        } else {
+                            gfx_present(x0, y0, x1 - x0, y1 - y0);
+                        }
+                        draw_cursor_front();
+                    }
+                } else if (mx != old_mx || my != old_my) {
+                    int x0 = (old_mx < mx ? old_mx : mx) - 1;
+                    int y0 = (old_my < my ? old_my : my) - 1;
+                    int x1 = (old_mx > mx ? old_mx : mx) + 10;
+                    int y1 = (old_my > my ? old_my : my) + 13;
+                    scene_rect(x0, y0, x1 - x0, y1 - y0);
+                    present_rect(x0, y0, x1 - x0, y1 - y0);
+                }
+            }
+        }
+
+        /* 长按判定：不依赖新的鼠标事件——按钮按住时 100Hz 的时钟中断会让循环一直醒着 */
+        if (icon_press >= 0 && icon_drag < 0 && (buttons & 1) &&
+            time_ms() - press_ms >= LONG_PRESS_MS) {
+            icon_drag = icon_press;
+            icon_off_x = mx - icon_x[icon_drag];
+            icon_off_y = my - icon_y[icon_drag];
+            serial_write_string("wm: long-press detected, icon drag start\n");
+            full_redraw();
+        }
+        if (icon_press >= 0 && icon_drag < 0 && (buttons & 1) &&
+            (mx != press_mx || my != press_my)) {
+            int ddx = mx - press_mx, ddy = my - press_my;
+            if (ddx * ddx + ddy * ddy > 36) press_moved = 1;
+        }
+        if (icon_drag >= 0 && (buttons & 1)) icon_drag_move();
+
+        {   /* 终端脏行 */
+            struct win *tw = &wins[0];
+            int r, top = -1, bottom = -1;
+            if (tw->visible) {
+                for (r = 0; r < TERM_ROWS; r++) {
+                    if (term_row_dirty(r)) { if (top < 0) top = r; bottom = r; }
+                }
+                if (top >= 0 && dragging < 0 && icon_drag < 0) {
+                    if (focus == 0) {
+                        for (r = top; r <= bottom; r++) {
+                            if (term_row_dirty(r)) { term_draw_row(tw, r); term_row_clean(r); }
+                        }
+                        term_draw_cursor(tw);
+                        gfx_present(TERM_X(tw), TERM_Y(tw) + top * 16, tw->w - 8, (bottom - top + 1) * 16);
+                        draw_cursor_front();
+                    } else {
+                        full_redraw();
+                    }
+                }
+            }
+        }
+        if (!autostart && settings_get(SET_IDLE_EXIT) && time_ms() - last_input > 60000) {
+            console_write("desktop: no input for 60s, returning to shell\n");
+            break;
+        }
+        __asm__ __volatile__("sti; hlt");
+    }
+
+    console_set_sink(0);
+    gfx_reset_clip();
+    gfx_back_stop();
+    gfx_clear(0);
+    wm_active = 0;
+    console_write("\ndesktop: closed\n");
+}
+
+void wm_info(void) {
+    int i;
+    console_write("wm: win0=");
+    console_write_dec((unsigned int) wins[0].x); console_write(",");
+    console_write_dec((unsigned int) wins[0].y);
+    console_write(" win1=");
+    console_write_dec((unsigned int) wins[1].x); console_write(",");
+    console_write_dec((unsigned int) wins[1].y);
+    console_write(" visible=");
+    console_write_dec((unsigned int) (wins[0].visible + wins[1].visible * 2));
+    console_write(" focus=");
+    console_write_dec((unsigned int) (focus + 1));
+    console_write(" settings=");
+    console_write_dec(settings_changes());
+    console_write(" bg=");
+    console_write(settings_value_name(SET_BG, settings_get(SET_BG)));
+    console_write(" icons=");
+    for (i = 0; i < N_ICONS; i++) {
+        if (i) console_write(";");
+        console_write_dec((unsigned int) icon_x[i]);
+        console_write(",");
+        console_write_dec((unsigned int) icon_y[i]);
+    }
+    console_write("\n");
+}

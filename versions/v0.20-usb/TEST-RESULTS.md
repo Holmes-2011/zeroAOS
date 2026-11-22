@@ -2,7 +2,7 @@
 
 ## 本版内容
 
-**USB 平板驱动**：让 UTM / QEMU 的 usb-tablet（绝对指针）能被 zeroOS 使用。
+**USB 平板驱动**：让 UTM / QEMU 的 usb-tablet（绝对指针）能被 zeroAOS 使用。
 
 | 改动 | 文件 |
 |---|---|

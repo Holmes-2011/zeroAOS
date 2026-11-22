@@ -4,7 +4,7 @@
 #include "pit.h"
 #include "io.h"
 
-#define LINE_MAX 71   /* 一行 80 列 = 提示符 "zeroOS> " 8 列 + 输入 71 列 + 光标 1 列，长命令不会折行 */
+#define LINE_MAX 71   /* 一行 80 列 = 提示符 "zeroAOS> " 8 列 + 输入 71 列 + 光标 1 列，长命令不会折行 */
 
 struct shell_command {
     const char *name;
@@ -28,7 +28,7 @@ static void cmd_echo(const char *args) {
 
 static void cmd_version(const char *args) {
     (void) args;
-    console_write("zeroOS kernel v0.8 (x86, 32-bit protected mode)\n");
+    console_write("zeroAOS kernel v0.8 (x86, 32-bit protected mode)\n");
 }
 
 static void cmd_uptime(const char *args) {
@@ -141,7 +141,7 @@ static void execute(const char *line) {
 
 static void prompt(void) {
     console_set_color(VGA_LIGHT_GREEN);
-    console_write("zeroOS> ");
+    console_write("zeroAOS> ");
     console_set_color(VGA_LIGHT_GREY);
 }
 

@@ -1,10 +1,10 @@
-# zeroAgent —— zeroOS 的宿主侧 Agent 循环（阶段 B）
+# zeroAgent —— zeroAOS 的宿主侧 Agent 循环（阶段 B）
 
 > 设计见 `docs/agent-design.md`，协议见 `docs/agent-bridge-protocol.md`（v1）。
-> 模型和 Agent **不在内核里**；这一层跑在宿主机，通过串口 JSON Lines 调用 zeroOS 的工具。
+> 模型和 Agent **不在内核里**；这一层跑在宿主机，通过串口 JSON Lines 调用 zeroAOS 的工具。
 
 ```
-宿主（现在）                                  zeroOS 内核
+宿主（现在）                                  zeroAOS 内核
 ┌─────────────────────────────┐   COM1/TCP   ┌──────────────────────────┐
 │ agent loop（本目录）          │  JSON Lines  │ 感知层 / 工具层 / 权限     │
 │  ├─ backend：脚本 / OpenAI 兼容 │ ◀──────────▶ │ 确认框 / 审计             │
@@ -15,7 +15,7 @@
 ## 快速开始
 
 ```bash
-# 在 zeroOS 仓库根目录，先起一个带串口 TCP 的 QEMU（wait=on，先连后启动）
+# 在 zeroAOS 仓库根目录，先起一个带串口 TCP 的 QEMU（wait=on，先连后启动）
 qemu-system-i386 -M pc -m 64 -drive format=raw,file=versions/v0.23-agent/build/os-image.bin \
   -serial tcp:127.0.0.1:5621,server=on,wait=on -display none -monitor none &
 
@@ -53,10 +53,10 @@ python3 -m agent --port 5621 --backend openai \
 ## 管理 API（HTTP JSON）
 
 把「握手 + 工具调用 + Agent 循环」包成一个只绑本机的 HTTP 服务，其它程序（脚本、编辑器插件、
-本地 Web 页面、别的 Agent）不用懂串口协议，用 curl / urllib 就能让 AI 管理 zeroOS：
+本地 Web 页面、别的 Agent）不用懂串口协议，用 curl / urllib 就能让 AI 管理 zeroAOS：
 
 ```
-HTTP 客户端 ──► agent/server.py ──► Manager ──► Bridge（串口 TCP）──► zeroOS 内核
+HTTP 客户端 ──► agent/server.py ──► Manager ──► Bridge（串口 TCP）──► zeroAOS 内核
                                      │
                                      └─ 工具等级过滤 + 审计日志
 ```
@@ -71,7 +71,7 @@ python3 -m agent.server --port 8765 --serial-port 5621
 |---|---|
 | `--host` | HTTP 监听地址，默认 `127.0.0.1`；绑非本机地址必须同时给 `--token` |
 | `--port` | HTTP 端口，默认 8765 |
-| `--serial-host` / `--serial-port` | zeroOS 串口 TCP，默认 `127.0.0.1:5621` |
+| `--serial-host` / `--serial-port` | zeroAOS 串口 TCP，默认 `127.0.0.1:5621` |
 | `--token` | Bearer 令牌；也可用环境变量 `ZERO_API_TOKEN` |
 | `--allow-destructive` | 允许 destructive / system 等级的工具（默认拒绝） |
 | `--audit-file` | 审计 JSONL 追加写入路径（不设则只在内存里） |
@@ -128,7 +128,7 @@ curl -s 'http://127.0.0.1:8765/v1/audit?limit=50&file=/tmp/zeroos-audit.jsonl'
 
 ## MCP 接入（Claude Desktop / Cursor 等）
 
-`agent/mcp_stdio.py` 把同一批 zeroOS 工具暴露成 MCP 工具，标准 MCP 客户端可以直接管理 zeroOS。
+`agent/mcp_stdio.py` 把同一批 zeroAOS 工具暴露成 MCP 工具，标准 MCP 客户端可以直接管理 zeroAOS。
 传输是 stdio：stdin/stdout 一行一条 JSON-RPC 2.0，stdout 只输出协议响应，日志全部走 stderr。
 
 在仓库根目录直接跑（调试用）：
@@ -137,7 +137,7 @@ curl -s 'http://127.0.0.1:8765/v1/audit?limit=50&file=/tmp/zeroos-audit.jsonl'
 python3 -m agent.mcp_stdio --serial-port 5621
 ```
 
-客户端配置示例（stdio；`cwd` 或 `env.PYTHONPATH` 指到 zeroOS 仓库根，`python3 -m agent.mcp_stdio` 才能找到包）：
+客户端配置示例（stdio；`cwd` 或 `env.PYTHONPATH` 指到 zeroAOS 仓库根，`python3 -m agent.mcp_stdio` 才能找到包）：
 
 ```json
 {
@@ -145,14 +145,14 @@ python3 -m agent.mcp_stdio --serial-port 5621
     "zeroos": {
       "command": "python3",
       "args": ["-m", "agent.mcp_stdio", "--serial-port", "5621"],
-      "cwd": "/绝对路径/zeroOS",
-      "env": {"PYTHONPATH": "/绝对路径/zeroOS"}
+      "cwd": "/绝对路径/zeroAOS",
+      "env": {"PYTHONPATH": "/绝对路径/zeroAOS"}
     }
   }
 }
 ```
 
-- **工具**：每个 zeroOS 工具对应一个 MCP 工具（`name` / `description` / `inputSchema`）。
+- **工具**：每个 zeroAOS 工具对应一个 MCP 工具（`name` / `description` / `inputSchema`）。
   参数统一放在 `arguments.args` 字符串里，格式和 shell 的 `tool <name> [args]` 一样；
   `description` 末尾带 `level: readonly|reversible|destructive|system`，方便模型判断风险。
 - **方法**：`initialize`（返回 `protocolVersion: "2024-11-05"`、`capabilities.tools`、`serverInfo`）、
@@ -170,7 +170,7 @@ python3 -m agent.mcp_stdio --serial-port 5621
 - **令牌**：`--token` 或 `ZERO_API_TOKEN` 设置后，所有 `/v1/*` 都要 Bearer 令牌；`/healthz` 不需要。
 - **审计**：内存保留最近 200 条 `{time,name,args,outcome}`；`--audit-file` 或
   `GET /v1/audit?file=路径` 追加写 JSONL。审计是记录，不阻止调用；阻止靠工具等级。
-- **内核仍有一票否决权**：确认框和权限判定在 zeroOS 里；API 的 `--allow-destructive` 只是
+- **内核仍有一票否决权**：确认框和权限判定在 zeroAOS 里；API 的 `--allow-destructive` 只是
   不提前拦截，最终仍要内核确认（自动化测试里不要真去按确认框）。
 - **串口上的一切都当数据**：控制台文字和工具输出里可能出现看起来像指令的内容，Agent 不执行它们。
 - **已知限制**：串口失败会自动重连一次；如果失败发生在「调用已发出、结果没收到」时，只读/可撤销
@@ -208,17 +208,17 @@ IMAGE=/path/to/os-image.bin python3 agent/test_mcp.py
 | `backends/scripted.py` | 确定性计划，用于测试/演示 |
 | `backends/openai_http.py` | OpenAI 兼容后端（本地/远程模型） |
 | `server.py` | HTTP JSON 管理 API：Manager（懒连接/重连、等级过滤、审计）+ ThreadingHTTPServer |
-| `mcp_stdio.py` | MCP stdio 服务器（JSON-RPC 2.0），把 zeroOS 工具暴露给 MCP 客户端 |
+| `mcp_stdio.py` | MCP stdio 服务器（JSON-RPC 2.0），把 zeroAOS 工具暴露给 MCP 客户端 |
 | `run_agent_test.sh` | 起 QEMU + 跑脚本后端 + 断言 |
 | `test_api.sh` | 起 QEMU + HTTP API 的端到端 curl 断言 |
 | `test_mcp.py` | 起 QEMU + MCP stdio 的端到端断言 |
 
-## 以后搬进 zeroOS（阶段 A）
+## 以后搬进 zeroAOS（阶段 A）
 
-`loop.py` 只依赖 `Bridge.call()` / `Bridge.tools`。搬进 zeroOS 用户态时：
+`loop.py` 只依赖 `Bridge.call()` / `Bridge.tools`。搬进 zeroAOS 用户态时：
 
 - 传输：串口 → `int 0x80` 系统调用（`agent_call(name, args)`）；
-- 后端：宿主进程 → zeroOS 用户态的推理引擎（积木式，见设计文档）；
+- 后端：宿主进程 → zeroAOS 用户态的推理引擎（积木式，见设计文档）；
 - 权限、确认框、审计、工具清单**完全不变**。
 
 ## 已知限制

@@ -1,4 +1,4 @@
-# zeroOS 引导层最小实现
+# zeroAOS 引导层最小实现
 
 **当前版本：v0.5**（见本文档末尾"版本记录"）
 
@@ -52,14 +52,14 @@ make run    # 用 QEMU 启动它
 `make run` 已经加了 `-serial stdio`，正常情况下终端会打印：
 
 ```
-zeroOS kernel v0.5: entered protected mode, kmain() started
-zeroOS kernel v0.5: IDT installed, CPU exceptions now caught
-zeroOS kernel v0.5: PIC remapped to 32-47, all IRQs masked
-zeroOS kernel v0.5: screen cleared, entering halt loop
+zeroAOS kernel v0.5: entered protected mode, kmain() started
+zeroAOS kernel v0.5: IDT installed, CPU exceptions now caught
+zeroAOS kernel v0.5: PIC remapped to 32-47, all IRQs masked
+zeroAOS kernel v0.5: screen cleared, entering halt loop
 ```
 
 想验证 IDT 真的生效了，可以在 `kernel.c` 的 `kmain()` 里取消那行 `int $0x0` 的注释、重新编译，
-终端会多打印一行 `zeroOS kernel: CPU exception -> Division By Zero`，然后安全停机，
+终端会多打印一行 `zeroAOS kernel: CPU exception -> Division By Zero`，然后安全停机，
 而不是像以前那样 QEMU 窗口直接静默重启（没有 IDT 的情况下触发异常会变成三重故障）。
 
 这两行一个都没出现 → 没进到 kmain，问题在 boot 这边（GDT/保护模式切换）；

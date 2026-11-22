@@ -49,20 +49,20 @@
 ### 启动日志（pc，32MB）
 
 ```
-zeroOS kernel v0.15: entered protected mode, kmain() started
-zeroOS kernel v0.15: IDT installed, CPU exceptions now caught
-zeroOS kernel v0.15: PIT at 100 Hz, IRQ0 enabled
-zeroOS kernel v0.15: PS/2 keyboard on IRQ1 enabled
-zeroOS kernel v0.15: FPU + SSE2 enabled
-zeroOS kernel v0.15: clock source: TSC
-zeroOS kernel v0.15: physical memory manager ready
-zeroOS kernel v0.15: paging: higher-half kernel at 0xC0100000, low 3GB unmapped
-zeroOS kernel v0.15: kernel heap ready at 0xF0000000
-zeroOS kernel v0.15: telemetry sampling every 100 ms
-zeroOS kernel v0.15: ATA disks found: 2
-zeroOS kernel v0.15: shell ready on screen and COM1
-zeroOS kernel v0.15: agent bridge listening on COM1 (protocol v1)
-zeroOS kernel v0.15: tool layer ready, developer mode off
+zeroAOS kernel v0.15: entered protected mode, kmain() started
+zeroAOS kernel v0.15: IDT installed, CPU exceptions now caught
+zeroAOS kernel v0.15: PIT at 100 Hz, IRQ0 enabled
+zeroAOS kernel v0.15: PS/2 keyboard on IRQ1 enabled
+zeroAOS kernel v0.15: FPU + SSE2 enabled
+zeroAOS kernel v0.15: clock source: TSC
+zeroAOS kernel v0.15: physical memory manager ready
+zeroAOS kernel v0.15: paging: higher-half kernel at 0xC0100000, low 3GB unmapped
+zeroAOS kernel v0.15: kernel heap ready at 0xF0000000
+zeroAOS kernel v0.15: telemetry sampling every 100 ms
+zeroAOS kernel v0.15: ATA disks found: 2
+zeroAOS kernel v0.15: shell ready on screen and COM1
+zeroAOS kernel v0.15: agent bridge listening on COM1 (protocol v1)
+zeroAOS kernel v0.15: tool layer ready, developer mode off
 ```
 
 ### 本版修掉的测试误报

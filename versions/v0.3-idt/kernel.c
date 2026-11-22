@@ -75,7 +75,7 @@ static const char *exception_messages[32] = {
 };
 
 void fault_handler(struct registers *regs) {
-    serial_write_string("zeroOS kernel: CPU exception -> ");
+    serial_write_string("zeroAOS kernel: CPU exception -> ");
     if (regs->int_no < 32) {
         serial_write_string(exception_messages[regs->int_no]);
     }
@@ -90,13 +90,13 @@ void fault_handler(struct registers *regs) {
 
 void kmain(void) {
     serial_init();
-    serial_write_string("zeroOS kernel v0.3: entered protected mode, kmain() started\n");
+    serial_write_string("zeroAOS kernel v0.3: entered protected mode, kmain() started\n");
 
     idt_install();
-    serial_write_string("zeroOS kernel v0.3: IDT installed, CPU exceptions now caught\n");
+    serial_write_string("zeroAOS kernel v0.3: IDT installed, CPU exceptions now caught\n");
 
     clear_screen();
-    serial_write_string("zeroOS kernel v0.3: screen cleared, entering halt loop\n");
+    serial_write_string("zeroAOS kernel v0.3: screen cleared, entering halt loop\n");
 
     /* 想验证异常处理确实生效，可以临时取消下面这行注释，触发一次除零异常：
        串口会打印 "Division By Zero" 然后安全停机，而不是让 QEMU 窗口静默重启

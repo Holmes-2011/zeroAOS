@@ -1,4 +1,4 @@
-"""zeroOS Agent 宿主侧入口。
+"""zeroAOS Agent 宿主侧入口。
 
 用法：
   python -m agent --port 5601 --task "看看系统运行了多久" --backend scripted \
@@ -18,7 +18,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="zero-agent")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=5601)
-    ap.add_argument("--task", default="检查 zeroOS 是否健康")
+    ap.add_argument("--task", default="检查 zeroAOS 是否健康")
     ap.add_argument("--backend", choices=["scripted", "openai"], default="scripted")
     ap.add_argument("--plan", default='[{"tool":"get_uptime"},{"final":"ok"}]')
     ap.add_argument("--model", default=None)

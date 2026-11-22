@@ -3,7 +3,7 @@
 # 命令：./build-and-test.sh v0.5.1
 # 环境：QEMU 10.0.2 / -M pc (i440FX) / 32MB / 镜像 524344 字节
 # ────────────────────────────────────────────────
-zeroOS kernel v0.5: entered protected mode, kmain() started
-zeroOS kernel v0.5: IDT installed, CPU exceptions now caught
-zeroOS kernel v0.5: PIC remapped to 32-47, all IRQs masked
-zeroOS kernel v0.5: screen cleared, entering halt loop
+zeroAOS kernel v0.5: entered protected mode, kmain() started
+zeroAOS kernel v0.5: IDT installed, CPU exceptions now caught
+zeroAOS kernel v0.5: PIC remapped to 32-47, all IRQs masked
+zeroAOS kernel v0.5: screen cleared, entering halt loop

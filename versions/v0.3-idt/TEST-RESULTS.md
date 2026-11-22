@@ -20,9 +20,9 @@
 ### ① 基本启动 ✅
 
 ```
-zeroOS kernel v0.3: entered protected mode, kmain() started
-zeroOS kernel v0.3: IDT installed, CPU exceptions now caught
-zeroOS kernel v0.3: screen cleared, entering halt loop
+zeroAOS kernel v0.3: entered protected mode, kmain() started
+zeroAOS kernel v0.3: IDT installed, CPU exceptions now caught
+zeroAOS kernel v0.3: screen cleared, entering halt loop
 ```
 
 三行全部出现。

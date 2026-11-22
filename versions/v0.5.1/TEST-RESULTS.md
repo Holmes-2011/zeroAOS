@@ -60,10 +60,10 @@ AHCI 控制器（`q35`、现代真机）拒绝启动小于约 512KB 的磁盘。
 ### ① 基本启动 ✅
 
 ```
-zeroOS kernel v0.5: entered protected mode, kmain() started
-zeroOS kernel v0.5: IDT installed, CPU exceptions now caught
-zeroOS kernel v0.5: PIC remapped to 32-47, all IRQs masked
-zeroOS kernel v0.5: screen cleared, entering halt loop
+zeroAOS kernel v0.5: entered protected mode, kmain() started
+zeroAOS kernel v0.5: IDT installed, CPU exceptions now caught
+zeroAOS kernel v0.5: PIC remapped to 32-47, all IRQs masked
+zeroAOS kernel v0.5: screen cleared, entering halt loop
 ```
 
 ### ② 改动是否真的编进了机器码 ✅

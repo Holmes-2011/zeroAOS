@@ -3,7 +3,7 @@
 ## 本版内容
 
 **桥接协议的内核侧**（规格：[`docs/agent-bridge-protocol.md`](../../docs/agent-bridge-protocol.md) v1）。
-Mac 上的 Agent 程序通过 COM1 和 zeroOS 对话——这是 **Agent 第一次能操作 zeroOS**。
+Mac 上的 Agent 程序通过 COM1 和 zeroAOS 对话——这是 **Agent 第一次能操作 zeroAOS**。
 
 | 改动 | 文件 |
 |---|---|

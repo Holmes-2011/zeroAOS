@@ -1,13 +1,13 @@
-# zeroOS（零度系统）
+# zeroAOS（零度系统）
 
-zeroOS is an experimental, community-driven operating system project currently in its early bootloader stage (V0.0.1). Built from the ground up with a focus on minimalism and transparency, it invites developers and tech enthusiasts to explore, suggest, and iterate on its core code. Our goal is to evolve this experimental build into a robust, stable release through open collaboration.
+zeroAOS is an experimental, community-driven operating system project currently in its early bootloader stage (V0.0.1). Built from the ground up with a focus on minimalism and transparency, it invites developers and tech enthusiasts to explore, suggest, and iterate on its core code. Our goal is to evolve this experimental build into a robust, stable release through open collaboration.
 
-zeroOS（零度系统） 是一个处于实验阶段（V0.0.1）的开源操作系统项目。我们从最底层的引导层代码（Bootloader）开始构建，致力于打造一个极简、透明的系统内核。在正式版发布之前，我们向所有开发者开放，欢迎任何人提出建议并参与代码的修改与迭代，共同见证从零到一的突破。
+zeroAOS（零度系统） 是一个处于实验阶段（V0.0.1）的开源操作系统项目。我们从最底层的引导层代码（Bootloader）开始构建，致力于打造一个极简、透明的系统内核。在正式版发布之前，我们向所有开发者开放，欢迎任何人提出建议并参与代码的修改与迭代，共同见证从零到一的突破。
 
-> **项目阶段**：整体处于 **V0.0.1**（早期）；引导层与内核已推进到 **v0.23**。
+> **项目阶段**：整体处于 **V0.0.1**（早期）；引导层与内核已推进到 **v0.25**。
 > 每一版的源码、上游原始压缩包、测试结果和原始串口日志都留档在 [`versions/`](versions/)。
 >
-> **Wiki**：每个子系统的实现详解、测试方法与路线图 → <https://github.com/Holmes-2011/The-Develop-of-zeroOS/wiki>
+> **Wiki**：每个子系统的实现详解、测试方法与路线图 → <https://github.com/Holmes-2011/zeroAOS/wiki>
 
 ---
 
@@ -16,9 +16,9 @@ zeroOS（零度系统） 是一个处于实验阶段（V0.0.1）的开源操作�
 一个从零写的 32 位 x86 裸机项目：**512 字节引导扇区 + 用 C 写的内核**，
 带串口调试输出、IDT 异常处理、PIC 重映射、PIT 时钟中断、PS/2 键盘输入、屏幕文字输出、内核命令行，内存管理（物理页分配、分页、内核堆）、浮点 / SSE2 和数学函数、ATA 硬盘驱动，以及感知层（计数器、采样、事件日志）。
 
-**当前版本：v0.23（宿主侧 Agent 循环接进来）**
+**当前版本：v0.25-settings（设置 app：主题 / 开发者 / API / 控件四页签 · 桌面应用化 · 观感重做 · 长按拖动图标）**
 
-长期方向：把项目自己训练的模型和 Agent 整个放进 zeroOS 本机运行。设计与路线图见 [`docs/agent-design.md`](docs/agent-design.md)。
+长期方向：把项目自己训练的模型和 Agent 整个放进 zeroAOS 本机运行。设计与路线图见 [`docs/agent-design.md`](docs/agent-design.md)。
 每一版的源码、上游原始压缩包、测试结果和原始串口日志都留档在 [`versions/`](versions/)。
 
 ---
@@ -52,6 +52,8 @@ zeroOS（零度系统） 是一个处于实验阶段（V0.0.1）的开源操作�
 | **v0.21 的联网** | 本地新增：`virtio_net.c`（legacy virtio-net）、`net.c`（ARP/IPv4/ICMP/UDP/DNS）、`net` / `ping` / `dns` 命令 |
 | **v0.22.1 的顺滑拖动** | 拖动时预渲染“无窗场景 + 窗口精灵”，移动只做 `memcpy`；透明文字；`docs/images/v0.22.1-drag.png` |
 | **v0.23 的 Agent 循环** | 宿主侧 `agent/`：协议 v1 客户端、scripted / OpenAI 兼容后端、桌面模式轮询桥接；`docs/images/v0.23-agent.png` |
+| **v0.24 的终端 + API** | `term.c` 终端窗口、`console_set_sink()`、`shell_exec_line()`；`agent/server.py`（HTTP `/v1/*`）+ `agent/mcp_stdio.py`（MCP）；`docs/images/v0.24-terminal.png` |
+| **v0.25：设置 + 桌面应用化 + 观感** | 本地新增：`settings.c` / `settings.h`（10 键设置表：主题 / 开发者 / API / 控件四类，改设置记 `EV_SETTINGS`）、`settings` 命令 + `settings` 工具（工具 13 → 14）；桌面小部件（RTC 时钟 / 系统状态）、强调色、背景网格、遥测流开关、UDP API 总开关；`wm.c` 桌面改成应用启动器（Terminal / Settings 两个桌面图标，单击启动、`x` 关闭、任务栏第二入口）；桌面观感重做（渐变 + 96px 网格 + 柔光背景、圆角渐变图标、8px 圆角窗口 + 12 层柔化阴影、渐变任务栏）；长按图标 450ms 拖动、松手吸附 16px 网格；`gfx.c` 新增 `gfx_get_draw_pixel()` |
 | **版本档案 / 测试脚本 / 测试记录** | 本地整理 |
 
 ## 作者与协作者
@@ -75,10 +77,10 @@ release-notes/           每个版本的 Release 说明文字
 .github/workflows/       推送 v* 标签时自动创建 Release；每次推送自动编译 + QEMU 启动测试
 docs/                    设计文档（系统内置 Agent 的设计与路线图）
 versions/                版本档案：每一版的源码 + 上游原包 + 测试结果 + 串口日志
-└── v0.23-agent/        ← 当前版本，要编译就进这个目录
+└── v0.25-settings/           ← 当前版本，要编译就进这个目录
 ```
 
-**当前版本的源码在 `versions/v0.23-agent/`**，里面这些文件：
+**当前版本的源码在 `versions/v0.25-settings/`**，里面这些文件：
 
 ```
 boot.asm        16 位汇编：BIOS 入口 -> LBA 读盘 -> 要 E820 内存地图 -> 开 A20 -> 保护模式 -> 把内核复制到 1MB
@@ -93,6 +95,7 @@ keyboard.c / .h PS/2 键盘驱动：IRQ1 读扫描码 → 翻译成字符 → �
 vga.c / vga.h   屏幕文字输出：80×25、16 色、硬件光标、写满自动上滚
 console.c / .h  同一份文字同时写屏幕和串口
 shell.c / .h    内核命令行：读一行 → 查命令表执行
+settings.c / .h 系统设置：10 个键的键值表（主题 / 开发者 / API / 控件四类）+ 校验 + EV_SETTINGS 事件 + 遥测流等副作用（v0.25）
 pmm.c / .h      物理页分配：按 E820 地图，用位图管理每一页 4KB
 paging.c / .h   分页：内核高半区 + 物理内存直接映射窗口（768MB），低 3GB 不映射（抓空指针）
 heap.c / .h     内核堆 kmalloc / kfree（0xF0000000 起，按需映射）
@@ -102,7 +105,7 @@ demand.c / .h   按需分页区：第一次访问时才分配物理页，缺页�
 telcmd.c / .h   metrics / events / telstream 命令（v0.12）
 tools.c / .h    工具层：工具登记、权限判定、开发者模式、审计日志（v0.13）
 confirm.c / .h  内核绘制的确认框：只认物理键盘的 y / n，弹框前清空键盘缓冲区（v0.13）
-builtin_tools.c 内置工具：查询、诊断（heap_check / pmm_check）、故障注入（v0.13）
+builtin_tools.c 内置工具：查询、诊断（heap_check / pmm_check）、设置（settings）、故障注入（v0.13；v0.25 加 settings）
 toolcmd.c / .h  tools / tool / devmode / audit 命令（v0.13）
 stack.c / .h    内核栈水位和溢出检测（v0.13.2）
 kjson.c / .h    协议用的最小 JSON 子集（v0.14）
@@ -128,19 +131,22 @@ sched_asm.asm   switch_to：保存 / 恢复内核栈和 callee-saved 寄存器�
 usermode.c / .h 用户页、int 0x80 系统调用、ring 3 故障恢复、run 的实现（v0.16）
 usermode_asm.asm user_enter / gdt_flush（v0.16；v0.17 起任务结束走 sched_exit）
 userprog.asm / userfault.asm / userloop.asm 内嵌的 ring 3 演示程序 / 故意缺页 / 后台 tick 循环（v0.16~v0.17）
-gfx.c / .h      VBE 帧缓冲：LFB 映射、8×16 文字、矩形 / 圆 / 渐变（v0.18）
+gfx.c / .h      VBE 帧缓冲：LFB 映射、8×16 文字、矩形 / 圆 / 渐变（v0.18）；v0.25 加 gfx_get_draw_pixel() 读当前绘制目标（桌面时是后台缓冲）
 check_ppm.py    测试用：读 QEMU screendump 的 PPM，逐像素校验（v0.18）
+count_pixels.py 测试用：统计一张截图里某个颜色范围内的像素个数（v0.25 起，纯标准库）
 mouse.c / .h    PS/2 鼠标：aux 通道、IRQ12、3 字节包（v0.19）
 pci.c / .h      PCI 配置空间、按 class 找控制器（v0.20）
 usb.c / .h      UHCI + USB 枚举 + HID 平板绝对坐标（v0.20）
-wm.c / .h       桌面与窗口：指针、拖动、焦点（v0.19）
+wm.c / .h       桌面与应用窗口：桌面图标、指针、拖动、焦点、应用开 / 关（v0.19；v0.25 加 Settings，v0.25 桌面应用化，v0.25 观感重做 + 图标拖动）
 userbin.asm     用 incbin 把两个用户程序嵌进内核（v0.16）
 Makefile        拼出可启动镜像 build/os-image.bin
-test-boot.sh    自动化引导测试（macOS / Linux 双平台可用）
+test-boot.sh    自动化引导测试（macOS / Linux 双平台可用；v0.25 兼容 UTM 装在 ~/Applications）
+test-gui.sh     桌面 / 应用窗口的端到端测试（图标 → 启动 Terminal / Settings、ESC、Exit；QEMU + 帧缓冲像素校验；v0.25 核对圆角图标像素）
+test-settings.sh 设置 app 端到端测试（四页签切换 / 改值 / 控件开关 / reset / 长按拖动图标，真机像素 + 串口核对；v0.25）
 ```
 
 引导层两个汇编文件（`boot.asm` + `entry.asm`）去掉注释后合计 277 行，只做"把 CPU 从 16 位
-带到 32 位"这件事。当前版本（v0.16）所有 `.asm` 加起来约 590 行：除了引导层，还有中断入口桩
+带到 32 位"这件事。v0.16 时所有 `.asm` 加起来约 590 行：除了引导层，还有中断入口桩
 `isr.asm`（104 行）、SSE 测试 `simd_test.asm`（28 行），以及 v0.16 起内嵌的两个 ring 3 用户程序
 `userprog.asm` / `userfault.asm` 和用户态切换垫片 `usermode_asm.asm`。
 以后的功能（内存管理、进程、文件系统……）都可以在 `kernel.c` 里用纯 C 写。
@@ -179,7 +185,7 @@ sudo apt-get install nasm clang lld qemu-system-x86 python3
 ## 编译 + 运行
 
 ```bash
-cd zeroOS/versions/v0.23-agent
+cd zeroAOS/versions/v0.25-settings
 make                 # 生成 build/os-image.bin（默认从命令行启动）
 make AUTO_DESKTOP=1  # 生成开机直接进桌面的镜像
 make run    # 用 QEMU 启动它
@@ -189,10 +195,10 @@ make run    # 用 QEMU 启动它
 直接开机，不做开机动画/logo 这些"杂七杂八"的东西，启动日志也只走串口：
 
 ```
-zeroOS v0.23
+zeroAOS v0.25
 Type 'help' for a list of commands.
 
-zeroOS> _
+zeroAOS> _
 ```
 
 **在 QEMU 的窗口里**（不是终端里）打命令：
@@ -215,44 +221,46 @@ zeroOS> _
 | `metrics` | 感知层：各计数器的累计值、最近 1 秒的速率、CPU 忙碌比例 |
 | `events` | 最近的重要事件（溢出、非法释放、按需缺页……） |
 | `telstream on\|off` | 每 100 毫秒往串口输出一行采样（采集数据用） |
-| `tools` | 列出所有工具和权限等级 |
+| `tools` | 列出所有工具和权限等级（v0.25 起共 14 个；新增 `settings`） |
 | `tool <名字> [参数]` | 通过工具层调用一个工具：按等级直接执行 / 弹确认框 / 拒绝，并写审计 |
 | `devmode on\|off` | 开发者模式（解锁系统级工具；打开要过确认框） |
 | `audit` | 工具调用的审计日志 |
+| `settings` / `settings get <key>` / `settings set <key> <value>` / `settings reset` | 查看 / 修改系统设置（10 个键：背景 / 强调色 / 终端色 / 阴影 / 网格 / 空闲退出 / 遥测流 / UDP API / 时钟控件 / 状态控件；只在内存，重启回默认） |
 | `sleep <毫秒>` | 等一会儿（期间敲的键会排队） |
 | `run` | 在后台起一个 ring 3 程序（`run loop` 跑 2 秒 tick 循环，`run fault` 故意缺页） |
 | `gfx` | 画一个帧缓冲演示（渐变 / 矩形 / 圆） |
-| `desktop` | 进入桌面：鼠标 + 两个窗口，ESC 回命令行 |
+| `desktop` | 进入桌面：两个应用图标（Terminal / Settings），单击图标启动应用，长按图标可拖动（松手吸附 16px 网格），ESC 回命令行 |
 | `net` | 显示 MAC / IP / 网关 / 链路 |
 | `ping <ip>` | ICMP echo，打印往返时间 |
 | `dns <name>` | 解析 A 记录并打印 IP |
-| `wminfo` | 打印窗口坐标和焦点（测试用） |
+| `wminfo` | 打印窗口坐标、可见位图、焦点、设置改动次数、背景主题、图标坐标（测试用） |
 | `jobs` | 列出后台任务和状态 |
 | `kill <id>` | 杀掉一个后台任务 |
 | `shutdown` | 关机：写 ACPI PM1a_CNT 让宿主机断电；真机关不掉时退化成停机 |
-| `version` | 内核版本（v0.23） |
+| `version` | 内核版本（v0.25） |
 
 屏幕上的所有内容也会同步写到串口，`make run` 的终端里能看到一模一样的一份。
-终端里还会先打出**十七行**启动日志：
+终端里还会先打出**十八行**启动日志：
 
 ```
-zeroOS kernel v0.23: entered protected mode, kmain() started
-zeroOS kernel v0.23: IDT installed, CPU exceptions now caught
-zeroOS kernel v0.23: PIT at 100 Hz, IRQ0 enabled
-zeroOS kernel v0.23: PS/2 keyboard on IRQ1 enabled
-zeroOS kernel v0.23: FPU + SSE2 enabled
-zeroOS kernel v0.23: PS/2 mouse on IRQ12 enabled
-zeroOS kernel v0.23: clock source: TSC
-zeroOS kernel v0.23: physical memory manager ready
-zeroOS kernel v0.23: paging: higher-half kernel at 0xC0100000, low 3GB unmapped
-zeroOS kernel v0.23: user mode: ring 3 segments + TSS ready
-zeroOS kernel v0.23: graphics: 1024x768x32 via VBE
-zeroOS kernel v0.23: kernel heap ready at 0xF0000000
-zeroOS kernel v0.23: telemetry sampling every 100 ms
-zeroOS kernel v0.23: ATA disks found: 1
-zeroOS kernel v0.23: shell ready on screen and COM1
-zeroOS kernel v0.23: agent bridge listening on COM1 (protocol v1)
-zeroOS kernel v0.23: tool layer ready, developer mode off
+zeroAOS kernel v0.25: entered protected mode, kmain() started
+zeroAOS kernel v0.25: IDT installed, CPU exceptions now caught
+zeroAOS kernel v0.25: PIT at 100 Hz, IRQ0 enabled
+zeroAOS kernel v0.25: PS/2 keyboard on IRQ1 enabled
+zeroAOS kernel v0.25: PS/2 mouse on IRQ12 enabled
+zeroAOS kernel v0.25: FPU + SSE2 enabled
+zeroAOS kernel v0.25: clock source: TSC
+zeroAOS kernel v0.25: physical memory manager ready
+zeroAOS kernel v0.25: paging: higher-half kernel at 0xC0100000, low 3GB unmapped
+zeroAOS kernel v0.25: graphics: 1024x768x32 via VBE
+zeroAOS kernel v0.25: user mode: ring 3 segments + TSS ready
+zeroAOS kernel v0.25: kernel heap ready at 0xF0000000
+zeroAOS kernel v0.25: telemetry sampling every 100 ms
+zeroAOS kernel v0.25: ATA disks found: 1
+zeroAOS kernel v0.25: shell ready on screen and COM1
+zeroAOS kernel v0.25: settings ready (10 keys, in memory)
+zeroAOS kernel v0.25: agent bridge listening on COM1 (protocol v1)
+zeroAOS kernel v0.25: tool layer ready, developer mode off
 ```
 
 判断方法：
@@ -260,7 +268,7 @@ zeroOS kernel v0.23: tool layer ready, developer mode off
 - 一行都没出现 → 没进到 `kmain`，问题在 boot 这边（GDT / 保护模式切换）
 - 只出现第一行、没有第二行 → 卡在 `idt_install()` 附近
 - 停在 `physical memory manager ready` 或 `paging: higher-half` 之前 → 内存初始化的问题（E820 地图、页表），用 `make shot` 看屏幕上的异常信息
-- 启动日志（十五行）都出现了、打字没反应 → 确认焦点在 QEMU 窗口里；仍不行就是键盘中断（IRQ1）的问题
+- 启动日志（十八行）都出现了、打字没反应 → 确认焦点在 QEMU 窗口里；仍不行就是键盘中断（IRQ1）的问题
 - 启动日志都有、终端里有命令输出、但屏幕上没有 → 问题在 `vga.c`（显存写入）
 
 **挂一块测试硬盘**：`make run` 只挂启动盘。想试硬盘命令，先生成测试盘，再手动启动 QEMU：
@@ -291,7 +299,7 @@ make shot
 终端会多打印一行：
 
 ```
-zeroOS kernel: CPU exception -> Division By Zero at EIP 0x0000131A
+zeroAOS kernel: CPU exception -> Division By Zero at EIP 0x0000131A
 system halted.
 ```
 
@@ -358,8 +366,17 @@ system halted.
   `net`、`ping <ip>`、`dns <name>`；还没有 TCP/TLS，不能浏览网页
 - **v0.22.1** — 拖动顺滑：预渲染无窗场景 + 窗口精灵，拖动只做内存拷贝；
   标题文字透明背景，窗口周围不再有背景残影
-- **v0.23（当前）** — 宿主侧 Agent 循环接进协议 v1：`agent/` 可握手、拿工具清单、
+- **v0.23** — 宿主侧 Agent 循环接进协议 v1：`agent/` 可握手、拿工具清单、
   调用工具（scripted / OpenAI 兼容后端）；桌面模式下桥接也由桌面循环轮询
+- **v0.24** — 终端-first 图形界面：开机进桌面，命令行变成 Terminal 窗口；
+  管理 API（HTTP `/v1/*`）+ MCP stdio，AI 可列/调工具、跑 Agent 循环
+- **v0.25（当前）** — 设置 app + 桌面应用化 + 观感重做：
+  内核 10 键设置表，设置 app 分 Theme / Developer / API / Widgets 四个页签（主题、强调色、网格、
+  开发者选项、UDP API 开关、时钟 / 系统状态小部件）+ `settings` 命令 / 工具（工具 13 → 14）；
+  桌面变成应用启动器——开机只有 Terminal / Settings 两个圆角图标，单击启动、`x` 关闭、任务栏作第二入口；
+  观感重做：渐变 + 96px 网格 + 柔光背景，圆角渐变图标 + 标签阴影，8px 圆角窗口 + 12 层柔化阴影，
+  渐变任务栏；长按图标 450ms 拖动、松手吸附 16px 网格（短按仍启动）；
+  设置与图标位置只在内存，重启回默认；版本串统一 v0.25
 
 ## 版本档案：`versions/`
 
@@ -399,7 +416,9 @@ versions/
 ├── v0.20.2/
 ├── v0.21-net/
 ├── v0.22.1/
-├── v0.23-agent/               ← 当前版本（内核 + agent/）
+├── v0.23-agent/
+├── v0.24-api/                 ← 终端 + HTTP 管理 API + MCP 快照
+├── v0.25-settings/     ← 当前版本：设置 app（四页签）+ 桌面应用化 + 观感 + 长按拖动
 └── experiments/                  ← 不属于版本线的独立实验（图形模式画圆环）
 ```
 
@@ -469,13 +488,15 @@ q35   成功 15 / 15
 
 | 顺序 | 内容 | 文档 |
 |---|---|---|
-| 下一步 | **v0.17 任务切换**：调度器、抢占、浮点上下文（`FXSAVE`），命令行和用户程序同时跑 | [`docs/agent-design.md`](docs/agent-design.md) |
-| 之后 | **v0.18 存储 / 文件系统**：审计日志落盘、文件类工具 | 同上 |
-| 之后 | **Agent 搬进 zeroOS**：协议从串口换成系统调用（第一阶段 B 的宿主机程序不动，只换传输层） | [`docs/agent-bridge-protocol.md`](docs/agent-bridge-protocol.md) |
+| 下一步 | **v0.26 文件系统 / 持久化**：ATA 写、简单文件系统，让设置、图标位置和审计日志能落盘——现在它们只存在内存里，重启回默认 | [`docs/agent-design.md`](docs/agent-design.md) |
+| 之后 | **Agent 搬进 zeroAOS（阶段 A）**：协议从串口换成系统调用；模型推理在用户态运行 | [`docs/agent-bridge-protocol.md`](docs/agent-bridge-protocol.md) |
 | 之后 | **64 位（长模式）**：更大地址空间，支持 3B 以上的模型 | 同上 |
 
 短期还可以做的小事：
 
-- 引导层想在"任意 BIOS"上更稳，可以补 E820 / `INT 13h` 返回码的兜底（读盘已经是 LBA 扩展读）
+- 桌面继续补：应用只有两个、没有开始菜单 / 应用列表；图标能拖动但不能重命名 / 自动排布，窗口还差缩放和最小化
+- 圆角 / 阴影 / 柔光都是 CPU 逐像素整数 alpha 混合画的，窗口多时会变慢，可以再找更省的画法
+- 设置窗口加键盘操作（方向键选值、Tab 切行），现在只能点值按钮循环切换
+- 背景主题只管桌面背景、终端颜色只管文字，还不是完整的主题系统
 - 把 CI 里的 QEMU / clang 版本固定下来，避免上游升级导致测试结果漂移
 - 用户态继续补齐：`fork` / `wait`、按程序单独配额、把工具调用从 ring 3 走完整的审计链

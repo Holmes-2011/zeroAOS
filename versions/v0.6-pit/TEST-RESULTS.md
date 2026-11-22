@@ -8,7 +8,7 @@
 |---|---|
 | PIT 通道 0 设成 100 Hz（方式 3，分频 1193182 / 100） | `pit.c` / `pit.h`（新增） |
 | 解除 PIC 的 IRQ0 屏蔽（`pic_unmask_irq`），然后 `sti` 开中断 | `pic.c` / `pic.h` / `kernel.c` |
-| IRQ0 每触发一次 `pit_tick()` 加一；主循环每 100 tick 往串口打一行 `zeroOS timer tick` | `kernel.c` |
+| IRQ0 每触发一次 `pit_tick()` 加一；主循环每 100 tick 往串口打一行 `zeroAOS timer tick` | `kernel.c` |
 | 用 `elf_to_bin.py` 替代会卡住的 `zig objcopy` | `elf_to_bin.py`（新增）/ `Makefile` |
 | 测试必须等到至少 3 行 `timer tick` 才算通过 | `test-boot.sh` |
 

@@ -9,7 +9,7 @@
 | 键盘驱动：读 `0x60` 扫描码（第 1 套）→ 翻译成字符（美式布局）→ 放进 128 字节环形缓冲区 | `keyboard.c` / `keyboard.h`（新增） |
 | 支持 Shift（左右分开记）、Caps Lock、退格、回车；`0xE0` 扩展键（方向键等）先忽略 | `keyboard.c` |
 | 放开 IRQ1，`isr_handler` 把它转给 `keyboard_irq()` | `kernel.c` |
-| 主循环：取字符 → 回显到串口 → 拼成一行（最长 79 字符）→ 回车时打印 `zeroOS input: ... (ticks=N)` | `kernel.c` |
+| 主循环：取字符 → 回显到串口 → 拼成一行（最长 79 字符）→ 回车时打印 `zeroAOS input: ... (ticks=N)` | `kernel.c` |
 | 主循环用 `cli` 检查缓冲区 + `sti; hlt`，避免"检查完、睡下之前恰好来了按键"导致的延迟 | `kernel.c` |
 | 去掉每秒一行的 `timer tick`（会打断输入回显）；时钟改由整行末尾的 `ticks=N` 验证 | `kernel.c` |
 | 测试改为用 QEMU monitor 的 `sendkey` 自动模拟按键 | `test-boot.sh` |
@@ -22,7 +22,7 @@
 shift-h e l l o comma spc z e r x backspace o shift-o shift-s shift-1 spc caps_lock o k caps_lock ret
 ```
 
-期望内核打出 `zeroOS input: Hello, zeroOS! OK (ticks=N)`，且 N > 0。
+期望内核打出 `zeroAOS input: Hello, zeroAOS! OK (ticks=N)`，且 N > 0。
 这一行覆盖了：Shift + 字母、Shift + 数字（`!`）、符号（`,`）、空格、退格删字、Caps Lock 开关。
 
 ## 测试结果

@@ -3,7 +3,7 @@
 第一批 ring 3 程序跑起来了。内核里嵌了一个演示程序和一个故意犯错的程序，`run` 启动：
 
 ```
-zeroOS> run
+zeroAOS> run
 [user] hello: entering ring 3
 hello from ring 3
 uptime: 2010 ms
@@ -11,11 +11,11 @@ guard: kernel address rejected
 tool get_uptime -> 0: uptime_ms=2071 clock=tsc timer_irqs=203
 [user] exit code 0
 
-zeroOS> run fault
+zeroAOS> run fault
 [user] fault: entering ring 3
 about to touch kernel memory
 [user] program killed: Page Fault at EIP 0x00400011
-zeroOS>
+zeroAOS>
 ```
 
 从这一版起，**程序不再和内核混在一个特权级里**：

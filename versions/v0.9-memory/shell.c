@@ -8,7 +8,7 @@
 #include "heap.h"
 #include "memtest.h"
 
-#define LINE_MAX 71   /* 一行 80 列 = 提示符 "zeroOS> " 8 列 + 输入 71 列 + 光标 1 列，长命令不会折行 */
+#define LINE_MAX 71   /* 一行 80 列 = 提示符 "zeroAOS> " 8 列 + 输入 71 列 + 光标 1 列，长命令不会折行 */
 
 struct shell_command {
     const char *name;
@@ -32,7 +32,7 @@ static void cmd_echo(const char *args) {
 
 static void cmd_version(const char *args) {
     (void) args;
-    console_write("zeroOS kernel v0.9 (x86, 32-bit protected mode, paging)\n");
+    console_write("zeroAOS kernel v0.9 (x86, 32-bit protected mode, paging)\n");
 }
 
 static void cmd_uptime(const char *args) {
@@ -72,12 +72,12 @@ static void cmd_mem(const char *args) {
         unsigned long long len = (unsigned long long) map[i].len_hi << 32 | map[i].len_lo;
         unsigned long long end = ((unsigned long long) map[i].base_hi << 32 | map[i].base_lo) + len;
         console_write("  ");
-        if (map[i].base_hi) {   /* 4GB 以上：32 位的 zeroOS 用不到，只报大小 */
+        if (map[i].base_hi) {   /* 4GB 以上：32 位的 zeroAOS 用不到，只报大小 */
             console_write("above 4GB, ");
             console_write_dec((unsigned int) (len >> 20));
             console_write(" MB  ");
             console_write(e820_type_name(map[i].type));
-            console_write(" (not used by 32-bit zeroOS)\n");
+            console_write(" (not used by 32-bit zeroAOS)\n");
             continue;
         }
         console_write_hex(map[i].base_lo);
@@ -192,7 +192,7 @@ static void execute(const char *line) {
 
 static void prompt(void) {
     console_set_color(VGA_LIGHT_GREEN);
-    console_write("zeroOS> ");
+    console_write("zeroAOS> ");
     console_set_color(VGA_LIGHT_GREY);
 }
 

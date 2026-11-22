@@ -1,15 +1,15 @@
-zeroOS kernel v0.9: entered protected mode, kmain() started
-zeroOS kernel v0.9: IDT installed, CPU exceptions now caught
-zeroOS kernel v0.9: PIT at 100 Hz, IRQ0 enabled
-zeroOS kernel v0.9: PS/2 keyboard on IRQ1 enabled
-zeroOS kernel v0.9: physical memory manager ready
-zeroOS kernel v0.9: paging enabled, page 0 unmapped
-zeroOS kernel v0.9: kernel heap ready at 0xD0000000
-zeroOS kernel v0.9: shell ready on screen and COM1
-zeroOS v0.9
+zeroAOS kernel v0.9: entered protected mode, kmain() started
+zeroAOS kernel v0.9: IDT installed, CPU exceptions now caught
+zeroAOS kernel v0.9: PIT at 100 Hz, IRQ0 enabled
+zeroAOS kernel v0.9: PS/2 keyboard on IRQ1 enabled
+zeroAOS kernel v0.9: physical memory manager ready
+zeroAOS kernel v0.9: paging enabled, page 0 unmapped
+zeroAOS kernel v0.9: kernel heap ready at 0xD0000000
+zeroAOS kernel v0.9: shell ready on screen and COM1
+zeroAOS v0.9
 Type 'help' for a list of commands.
 
-zeroOS> help
+zeroAOS> help
   help      list commands
   clear     clear the screen
   echo      print the rest of the line
@@ -17,9 +17,9 @@ zeroOS> help
   mem       memory map, free pages, heap
   memtest   self-test pages, paging and heap
   version   kernel version
-zeroOS> uptime
+zeroAOS> uptime
 uptime: 0.45 s (45 ticks)
-zeroOS> mem
+zeroAOS> mem
 BIOS memory map (E820):
   0x00000000 - 0x0009FC00  usable
   0x0009FC00 - 0x000A0000  reserved
@@ -31,7 +31,7 @@ pages:  7883 free / 7894 usable (31532 KB free)
 kernel: 0x00100000 - 0x00108B94, page bitmap up to 0x0010A000
 paging: on, identity-mapped up to 0x01FE0000, 9 page tables
 heap:   0xD0000000, 4 KB mapped, 0 bytes in use, 1 blocks
-zeroOS> memtest
+zeroAOS> memtest
   [ok]   pmm: 64 pages are aligned, distinct, above the kernel
   [ok]   pmm: free count dropped by 64
   [ok]   pmm: 256 KB written and read back intact
@@ -54,12 +54,12 @@ pmm: double free of page 0x00115000
 heap: double free of 0xD0000010
   [ok]   heap: double free detected, heap unchanged
 memtest: 17/17 passed
-zeroOS> echo Hi, zerx oOS!
-Hi, zeroOS!
-zeroOS> foo
+zeroAOS> echo Hi, zerx oOS!
+Hi, zeroAOS!
+zeroAOS> foo
 unknown command: foo (type 'help')
-zeroOS>   
-zeroOS> help
+zeroAOS>   
+zeroAOS> help
   help      list commands
   clear     clear the screen
   echo      print the rest of the line
@@ -67,5 +67,5 @@ zeroOS> help
   mem       memory map, free pages, heap
   memtest   self-test pages, paging and heap
   version   kernel version
-zeroOS> clear
-zeroOS> 
+zeroAOS> clear
+zeroAOS> 

@@ -18,7 +18,7 @@ static int  test_bit(unsigned int f) { return (bitmap[f / 32] >> (f % 32)) & 1; 
 static void set_bit(unsigned int f)  { bitmap[f / 32] |=  (1U << (f % 32)); }
 static void clear_bit(unsigned int f){ bitmap[f / 32] &= ~(1U << (f % 32)); }
 
-/* E820 的地址是 64 位的；zeroOS 只用 3GB 以下的物理内存（PHYS_LIMIT，见 pmm.h）。
+/* E820 的地址是 64 位的；zeroAOS 只用 3GB 以下的物理内存（PHYS_LIMIT，见 pmm.h）。
    把一条记录裁成 [*start, *end)，超出的部分直接丢掉；整条都超出就返回 0 */
 static int entry_range(const struct e820_entry *e, unsigned long long *start, unsigned long long *end) {
     unsigned long long base = ((unsigned long long) e->base_hi << 32) | e->base_lo;

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-# gen_testdisk.py —— 生成测试硬盘：每个扇区的内容都能由扇区号算出来，zeroOS 的 diskcheck 逐字节校验
+# gen_testdisk.py —— 生成测试硬盘：每个扇区的内容都能由扇区号算出来，zeroAOS 的 diskcheck 逐字节校验
 #
 # 用法：python3 gen_testdisk.py <输出文件> <大小MB> [额外写入的扇区号 ...]
 #   大小 MB 以内的每个扇区都写上图案；额外的扇区号（可以远远超过大小）单独写上图案，
 #   文件会被扩展成稀疏文件——用来在不占多少空间的情况下测 128GB 以外的 48 位寻址
 #
 # 扇区 L 的内容（512 字节）：
-#   0  ~ 7   "zeroOSdk"
+#   0  ~ 7   "zeroAOSdk"
 #   8  ~ 15  L（64 位，小端）
 #   16 ~ 511 124 个 32 位数：xorshift32 序列，种子由 L 算出（和 disktest.c 里的 fill_pattern 一致）
 import struct, sys
@@ -22,7 +22,7 @@ def sector(lba):
         x ^= x >> 17
         x ^= (x << 5) & 0xFFFFFFFF
         words.append(x)
-    return b"zeroOSdk" + struct.pack("<Q", lba) + struct.pack("<124I", *words)
+    return b"zeroAOSdk" + struct.pack("<Q", lba) + struct.pack("<124I", *words)
 
 out, mb = sys.argv[1], int(sys.argv[2])
 extra = [int(a) for a in sys.argv[3:]]

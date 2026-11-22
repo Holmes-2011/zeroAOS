@@ -1,10 +1,10 @@
-# zeroAgent —— zeroOS 的宿主侧 Agent 循环（阶段 B）
+# zeroAgent —— zeroAOS 的宿主侧 Agent 循环（阶段 B）
 
 > 设计见 `docs/agent-design.md`，协议见 `docs/agent-bridge-protocol.md`（v1）。
-> 模型和 Agent **不在内核里**；这一层跑在宿主机，通过串口 JSON Lines 调用 zeroOS 的工具。
+> 模型和 Agent **不在内核里**；这一层跑在宿主机，通过串口 JSON Lines 调用 zeroAOS 的工具。
 
 ```
-宿主（现在）                                  zeroOS 内核
+宿主（现在）                                  zeroAOS 内核
 ┌─────────────────────────────┐   COM1/TCP   ┌──────────────────────────┐
 │ agent loop（本目录）          │  JSON Lines  │ 感知层 / 工具层 / 权限     │
 │  ├─ backend：脚本 / OpenAI 兼容 │ ◀──────────▶ │ 确认框 / 审计             │
@@ -15,7 +15,7 @@
 ## 快速开始
 
 ```bash
-# 在 zeroOS 仓库根目录，先起一个带串口 TCP 的 QEMU（wait=on，先连后启动）
+# 在 zeroAOS 仓库根目录，先起一个带串口 TCP 的 QEMU（wait=on，先连后启动）
 qemu-system-i386 -M pc -m 64 -drive format=raw,file=versions/v0.23-agent/build/os-image.bin \
   -serial tcp:127.0.0.1:5621,server=on,wait=on -display none -monitor none &
 
@@ -61,12 +61,12 @@ python3 -m agent --port 5621 --backend openai \
 | `backends/openai_http.py` | OpenAI 兼容后端（本地/远程模型） |
 | `run_agent_test.sh` | 起 QEMU + 跑脚本后端 + 断言 |
 
-## 以后搬进 zeroOS（阶段 A）
+## 以后搬进 zeroAOS（阶段 A）
 
-`loop.py` 只依赖 `Bridge.call()` / `Bridge.tools`。搬进 zeroOS 用户态时：
+`loop.py` 只依赖 `Bridge.call()` / `Bridge.tools`。搬进 zeroAOS 用户态时：
 
 - 传输：串口 → `int 0x80` 系统调用（`agent_call(name, args)`）；
-- 后端：宿主进程 → zeroOS 用户态的推理引擎（积木式，见设计文档）；
+- 后端：宿主进程 → zeroAOS 用户态的推理引擎（积木式，见设计文档）；
 - 权限、确认框、审计、工具清单**完全不变**。
 
 ## 已知限制

@@ -70,15 +70,15 @@ feed_monitor() {
         echo "sendkey $k"
         sleep 0.05
     done
-    wait_for "zeroOS input:"
+    wait_for "zeroAOS input:"
     echo "quit"
 }
 
-# 要敲的键：Hello, zeroOS! 中间故意多敲一个 x 再退格删掉
+# 要敲的键：Hello, zeroAOS! 中间故意多敲一个 x 再退格删掉
 #   shift-h → H（Shift）   comma → ,   spc → 空格   shift-1 → !（Shift + 数字）
 #   caps_lock o k caps_lock → OK（Caps Lock 开、关）
 KEYS=(shift-h e l l o comma spc z e r x backspace o shift-o shift-s shift-1 spc caps_lock o k caps_lock ret)
-EXPECTED_INPUT="zeroOS input: Hello, zeroOS! OK"
+EXPECTED_INPUT="zeroAOS input: Hello, zeroAOS! OK"
 
 feed_monitor | "$QEMU" "${EXTRA_ARGS[@]}" -M "$MACHINE" -m 32 \
     -drive format=raw,file="$IMAGE" \

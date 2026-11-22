@@ -1,0 +1,474 @@
+zeroOS kernel v0.25: entered protected mode, kmain() started
+zeroOS kernel v0.25: IDT installed, CPU exceptions now caught
+zeroOS kernel v0.25: PIT at 100 Hz, IRQ0 enabled
+zeroOS kernel v0.25: PS/2 keyboard on IRQ1 enabled
+zeroOS kernel v0.25: PS/2 mouse on IRQ12 enabled
+zeroOS kernel v0.25: FPU + SSE2 enabled
+zeroOS kernel v0.25: clock source: TSC
+zeroOS kernel v0.25: physical memory manager ready
+zeroOS kernel v0.25: paging: higher-half kernel at 0xC0100000, low 3GB unmapped
+zeroOS kernel v0.25: graphics: 1024x768x32 via VBE
+zeroOS kernel v0.25: user mode: ring 3 segments + TSS ready
+zeroOS kernel v0.25: kernel heap ready at 0xF0000000
+usb: no UHCI controller
+zeroOS kernel v0.25: telemetry sampling every 100 ms
+zeroOS kernel v0.25: ATA disks found: 2
+zeroOS kernel v0.25: shell ready on screen and COM1
+zeroOS kernel v0.25: settings ready (4 keys, in memory)
+zeroOS kernel v0.25: agent bridge listening on COM1 (protocol v1)
+zeroOS kernel v0.25: tool layer ready, developer mode off
+zeroOS v0.25
+Type 'help' for a list of commands.
+
+zeroOS> help
+  help      list commands
+  clear     clear the screen
+  echo      print the rest of the line
+  uptime    time since boot
+  sleep     sleep <ms>: wait (keys typed meanwhile are queued)
+  mem       memory map, free pages, heap
+  memtest   self-test pages, paging and heap
+  cpu       processor model and features
+  mathtest  self-test floating point and math
+  bench     measure matrix speed, estimate LLM speed
+  disks     list disks
+  diskread  diskread <disk> <sector>: show a sector
+  diskcheck diskcheck <disk> <first> <count>: verify test pattern
+  diskbench diskbench <disk> <MB>: measure read speed
+  metrics   counters, rates and CPU load (last 1 s)
+  events    recent notable events
+  telstream telstream on|off: one sample per line on COM1
+  tools     list tools and their permission levels
+  tool      tool <name> [args]: call a tool through the permission layer
+  devmode   devmode on|off: developer mode (unlocks system-level tools)
+  settings  settings [get <key>|set <key> <value>|reset]: system settings
+  audit     audit log of tool calls
+  gfx       draw the framebuffer demo (gradient / rects / circles)
+  net       show network interface
+  api       api [json]: run an API request locally, or show usage
+  ping      ping <a.b.c.d>
+  dns       dns <name>: resolve an A record
+  desktop   enter the desktop (mouse + windows); ESC returns
+  wminfo    print window positions and focus (for tests)
+  run       run [loop|fault]: start a ring 3 task in the background
+  jobs      list background tasks
+  kill      kill <id>: stop a background task
+  shutdown  power off the machine (ACPI S5; falls back to halt)
+  version   kernel version
+zeroOS> uptime
+uptime: 0.62 s (clock: tsc; 57 timer interrupts)
+zeroOS> mem
+BIOS memory map (E820):
+  0x00000000 - 0x0009FC00  usable
+  0x0009FC00 - 0x000A0000  reserved
+  0x000F0000 - 0x00100000  reserved
+  0x00100000 - 0x01FE0000  usable
+  0x01FE0000 - 0x02000000  reserved
+  0xFFFC0000 - 0xFFFFFFFF  reserved
+pages:  7785 free / 7797 usable (31140 KB free)
+kernel: phys 0x00100000 - 0x00169CE0 (virt 0xC0100000), page bitmap up to 0x0016B000
+paging: on, physical window 0xC0000000 covers up to 0x01FE0000, 10 page tables
+stack:  16 KB at 0xC0120000, high-water 492 bytes
+heap:   0xF0000000, 4 KB mapped, 0 bytes in use, 1 blocks
+zeroOS> memtest
+  [ok]   pmm: 64 pages are aligned, distinct, above the kernel
+  [ok]   pmm: free count dropped by 64
+  [ok]   pmm: 256 KB written and read back intact
+  [ok]   pmm: all pages returned
+  (a 'double free' warning is expected next)
+pmm: double free of page 0x00177000
+  [ok]   pmm: double free detected, count unchanged
+  [ok]   paging: page 0 is unmapped (null pointers fault)
+  [ok]   paging: VGA memory is reachable through the physical window
+  [ok]   paging: low addresses are NOT identity-mapped any more (user space is empty)
+  [ok]   paging: map 0xFC000000 to a fresh page
+  [ok]   paging: write via the new mapping, read via the physical window
+  [ok]   paging: unmap
+  [ok]   heap: kmalloc(0) returns null
+  [ok]   heap: 40 blocks of 1..500 bytes, 8-byte aligned
+  [ok]   heap: no two blocks overlap
+  [ok]   heap: free half, reallocate, all contents intact
+  [ok]   heap: everything freed and merged back together
+  [ok]   heap: 100 KB block (heap grows by mapping new pages)
+  [ok]   heap: freed pages go back to the page allocator
+  [ok]   heap: a failed oversize kmalloc leaves free pages and heap size untouched
+  (a heap warning is expected next)
+heap: double free of 0xF0000010
+  [ok]   heap: double free detected, heap unchanged
+  [ok]   stack: guard word at the bottom is intact (no overflow so far)
+  [ok]   stack: high-water mark is plausible (used, but under 14 KB of 16)
+  [ok]   telemetry: heap counter matches a full heap walk
+  [ok]   demand: 2 untouched pages mapped on first access (2 faults, no halt)
+  [ok]   demand: release unmaps the pages and returns them
+  [ok]   telemetry: sampling continues every 100 ms while the main loop is busy
+memtest: 26/26 passed
+zeroOS> cpu
+vendor: GenuineIntel
+model:  QEMU Virtual CPU version 2.5+
+features: fpu fxsr sse sse2 sse3 tsc
+floating point: enabled (x87 + SSE2)
+clock: TSC at 1000 MHz
+zeroOS> mathtest
+  [ok]   basic float arithmetic
+  [ok]   1/0 = +inf (no exception)
+  [ok]   0/0 = nan (no exception)
+  [ok]   sqrtf: 12 points, max error 0.19 eps (limit 1)
+  [ok]   expf : 82 points, max error 0.56 eps (limit 4)
+  [ok]   logf : 23 points, max error 0.47 eps (limit 4)
+  [ok]   sinf : 45 points, max error 0.34 eps (limit 4)
+  [ok]   cosf : 45 points, max error 0.25 eps (limit 4)
+  [ok]   tanhf: 44 points, max error 0.30 eps (limit 4)
+  powf : max error 2.89 eps
+  [ok]   powf within 32 eps (RoPE frequencies)
+  [ok]   special values (exp/log/sqrt)
+  [ok]   xmm0-7 survive 30 timer interrupts
+mathtest: 12/12 passed
+zeroOS> bench
+matrix x vector, 1024 x 1024, about 1 second each...
+  f32: 122.3 M multiply-adds/s
+  q8 : 88.2 M multiply-adds/s
+  q4 : 94.5 M multiply-adds/s
+estimated time per generated token (matrix work only):
+    8-bit: 1B model ~11.3 s/token, 3B model ~34.0 s/token
+    4-bit: 1B model ~10.6 s/token, 3B model ~31.8 s/token
+note: single core; under QEMU on a non-x86 Mac every x86 instruction is
+      emulated in software, so real x86 hardware is many times faster.
+zeroOS> mem
+BIOS memory map (E820):
+  0x00000000 - 0x0009FC00  usable
+  0x0009FC00 - 0x000A0000  reserved
+  0x000F0000 - 0x00100000  reserved
+  0x00100000 - 0x01FE0000  usable
+  0x01FE0000 - 0x02000000  reserved
+  0xFFFC0000 - 0xFFFFFFFF  reserved
+pages:  7769 free / 7797 usable (31076 KB free)
+kernel: phys 0x00100000 - 0x00169CE0 (virt 0xC0100000), page bitmap up to 0x0016B000
+paging: on, physical window 0xC0000000 covers up to 0x01FE0000, 10 page tables
+stack:  16 KB at 0xC0120000, high-water 668 bytes
+heap:   0xF0000000, 68 KB mapped, 0 bytes in use, 1 blocks
+zeroOS> disks
+ata0: 512 KB, LBA48, "QEMU HARDDISK"
+ata1: 143 GB, LBA48, "QEMU HARDDISK"
+zeroOS> diskread ata0 0
+FA 31 C0 8E D8 8E C0 8E D0 BC 00 7C FB 88 16 70  .1.........|...p
+7D BD 00 01 89 E8 83 F8 40 76 03 B8 40 00 A3 A4  }.......@v..@...
+7D C6 06 71 7D 03 BE A2 7D 8A 16 70 7D B4 42 CD  }..q}...}..p}.B.
+13 73 10 30 E4 CD 13 FE 0E 71 7D 75 E9 BE 72 7D  .s.0.....q}u..r}
+... last 2 bytes: 55 AA (boot signature)
+zeroOS> diskcheck ata1 0 16384
+diskcheck: 16384 sectors, 0 bad
+zeroOS> diskcheck ata1 268435455 2
+diskcheck: 2 sectors, 0 bad
+zeroOS> diskcheck ata1 300000000 1
+diskcheck: 1 sectors, 0 bad
+zeroOS> diskbench ata1 8
+diskbench: read 8 MB in 533 ms = 15369 KB/s
+  loading 1 GB would take about 68 s, 1.5 GB about 102 s, 3 GB about 204 s
+zeroOS> metrics
+metrics (last 1.0 s; 127 samples since boot, every 100 ms):
+  irq      timer 1272 (100/s), keyboard 339 (19/s), other 1, spurious 0
+  keyboard chars 169, dropped 0
+  heap     used 0 B, mapped 68 KB
+  heap     allocs 71 (1/s), frees 71 (1/s), failed 1, bad frees 1
+  pages    free 7769, allocs 10265 (241/s), frees 10237 (241/s), bad frees 1
+  demand   faults 2 (0/s), mapped 0 pages
+  cpu      busy 57%
+zeroOS> events
+events: 5 since boot (showing last 5)
+       0.079 s  boot
+       1.195 s  page bad free (0x00177000)
+       1.306 s  heap allocation failed (32083968)
+       1.328 s  heap bad free (0xF0000010)
+       1.358 s  demand fault x2 (0xF800501C)
+zeroOS> telstream on
+TH,seq,t_ms,irq_timer,irq_keyboard,irq_other,irq_spurious,kbd_chars,kbd_drops,heap_allocs,heap_frees,heap_fails,heap_bad_frees,heap_used,heap_mapped,pages_free,page_allocs,page_frees,page_bad_frees,demand_faults,idle_us
+telemetry stream on: one line per sample on COM1 (serial only)
+zeroOS> 
+T,137,13867,1382,383,1,0,191,0,71,71,1,1,0,69632,7769,10265,10237,1,2,7779648
+T,138,13968,1392,383,1,0,191,0,71,71,1,1,0,69632,7769,10265,10237,1,2,7879984
+T,139,14067,1402,383,1,0,191,0,71,71,1,1,0,69632,7769,10265,10237,1,2,7978553
+T,140,14167,1412,383,1,0,191,0,71,71,1,1,0,69632,7769,10265,10237,1,2,8078572
+T,141,14268,1422,383,1,0,191,0,71,71,1,1,0,69632,7769,10265,10237,1,2,8178012
+T,142,14367,1432,383,1,0,191,0,71,71,1,1,0,69632,7769,10265,10237,1,2,8276580
+T,143,14467,1442,383,1,0,191,0,71,71,1,1,0,69632,7769,10265,10237,1,2,8375815
+T,144,14567,1452,383,1,0,191,0,71,71,1,1,0,69632,7769,10265,10237,1,2,8475813
+T,145,14667,1462,383,1,0,191,0,71,71,1,1,0,69632,7769,10265,10237,1,2,8575547
+T,146,14766,1472,383,1,0,191,0,71,71,1,1,0,69632,7769,10265,10237,1,2,8674013
+T,147,14867,1482,383,1,0,191,0,71,71,1,1,0,69632,7769,10265,10237,1,2,8774103
+T,148,14967,1492,383,1,0,191,0,71,71,1,1,0,69632,7769,10265,10237,1,2,8873031
+T,149,15067,1502,383,1,0,191,0,71,71,1,1,0,69632,7769,10265,10237,1,2,8972725
+T,150,15166,1512,383,1,0,191,0,71,71,1,1,0,69632,7769,10265,10237,1,2,9071204
+T,151,15267,1522,383,1,0,191,0,71,71,1,1,0,69632,7769,10265,10237,1,2,9171368
+T,152,15367,1532,383,1,0,191,0,71,71,1,1,0,69632,7769,10265,10237,1,2,9271116
+telstream off
+telemetry stream off
+zeroOS> tools
+mode: default (system-level tools denied; 'devmode on' to unlock)
+  get_uptime    readonly    time since boot and clock source
+  get_memory    readonly    free pages, heap usage, demand-paged pages
+  get_cpu       readonly    processor vendor, model, float and clock
+  get_metrics   readonly    rates over the last second and CPU busy percent
+  get_events    readonly    recent notable events
+  list_disks    readonly    block devices and their sizes
+  heap_check    readonly    walk the kernel heap and verify every block
+  pmm_check     readonly    recount free pages in the bitmap vs the counter
+  stack_check   readonly    kernel stack size, high-water mark, overflow guard
+  get_intuition readonly    last verdict submitted by the host-side intuition model
+  set_telstream reversible  start/stop the telemetry stream on COM1  args: on|off
+  settings      reversible  read or change system settings  args: list|get <key>|set <key> <value>|reset
+  clear_events  destructive erase the event log
+  inject_fault  system      deliberately cause a fault to train the system intuition  args: heap_leak|bad_free|demand_touch|spin <ms>|stack_use <kb>
+zeroOS> tool get_uptime
+get_uptime -> ok: uptime_ms=17061 clock=tsc timer_irqs=1701
+zeroOS> tool get_memory
+get_memory -> ok: free_pages=7769 usable_pages=7797 free_kb=31076 heap_used=0 heap_mapped=69632 heap_blocks=1 demand_pages=0
+zeroOS> tool heap_check
+heap_check -> ok: ok blocks=1
+zeroOS> tool pmm_check
+pmm_check -> ok: ok bitmap_free=7769 counter_free=7769
+zeroOS> tool nosuch
+nosuch -> unknown_tool: unknown tool: nosuch
+zeroOS> tool set_telstream maybe
+set_telstream -> bad_args: bad arguments; expected: on|off
+zeroOS> tool clear_events
+
+ +-- CONFIRM ----------------------------------------------------------+ 
+ | shell wants to run clear_events [destructive]
+ | erase the event log
+ | press  y = allow   n = deny   (physical keyboard only)
+ | waiting 20 s ...   | answer: DENIED by user       
+clear_events -> denied_by_user: denied by user
+zeroOS> tool clear_events
+
+ +-- CONFIRM ----------------------------------------------------------+ 
+ | shell wants to run clear_events [destructive]
+ | erase the event log
+ | press  y = allow   n = deny   (physical keyboard only)
+ | waiting 20 s ...   | answer: ALLOWED by user      
+clear_events -> ok: cleared=6
+zeroOS> tool inject_fault heap_leak
+inject_fault -> denied_by_policy: denied by policy: system-level tools need developer mode (devmode on)
+zeroOS> sleep 3000
+zeroOS> tool clear_events
+
+ +-- CONFIRM ----------------------------------------------------------+ 
+ | shell wants to run clear_events [destructive]
+ | erase the event log
+ | discarded 3 queued keystroke(s) typed before this box appeared
+ | press  y = allow   n = deny   (physical keyboard only)
+ | waiting 20 s ...   | answer: DENIED by user       
+clear_events -> denied_by_user: denied by user
+zeroOS> devmode on
+
+ +-- CONFIRM ----------------------------------------------------------+ 
+ | shell wants to turn developer mode ON [system]
+ | system-level tools (fault injection, ...) become available after confirmation
+ | press  y = allow   n = deny   (physical keyboard only)
+ | waiting 20 s ...   | answer: ALLOWED by user      
+developer mode ON
+zeroOS> tool inject_fault heap_leak
+
+ +-- CONFIRM ----------------------------------------------------------+ 
+ | shell wants to run inject_fault heap_leak [system]
+ | deliberately cause a fault to train the system intuition
+ | press  y = allow   n = deny   (physical keyboard only)
+ | waiting 20 s ...   | answer: ALLOWED by user      
+inject_fault -> ok: leaked 65536 bytes (total leaks 1)
+zeroOS> tool inject_fault demand_touch
+
+ +-- CONFIRM ----------------------------------------------------------+ 
+ | shell wants to run inject_fault demand_touch [system]
+ | deliberately cause a fault to train the system intuition
+ | press  y = allow   n = deny   (physical keyboard only)
+ | waiting 20 s ...   | answer: ALLOWED by user      
+inject_fault -> ok: touched demand page, demand_pages=1
+zeroOS> tool set_telstream on
+TH,seq,t_ms,irq_timer,irq_keyboard,irq_other,irq_spurious,kbd_chars,kbd_drops,heap_allocs,heap_frees,heap_fails,heap_bad_frees,heap_used,heap_mapped,pages_free,page_allocs,page_frees,page_bad_frees,demand_faults,idle_us
+set_telstream -> ok: telstream=on
+zeroOS> 
+T,337,33874,3382,1041,1,0,505,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,24528298
+tool inject_fault spin 1200
+
+ +-- CONFIRM ----------------------------------------------------------+ 
+ | shell wants to run inject_fault spin 1200 [system]
+ | deliberately cause a fault to train the system intuition
+ | press  y = allow   n = deny   (physical keyboard only)
+ | waiting 20 s ...  
+T,338,33973,3392,1045,1,0,507,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,24626962
+T,339,34073,3402,1051,1,0,510,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,24726717
+T,340,34173,3412,1055,1,0,512,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,24826874
+T,341,34274,3422,1061,1,0,515,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,24927403
+T,342,34373,3432,1067,1,0,517,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,25026232
+T,343,34474,3442,1073,1,0,520,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,25126889
+T,344,34573,3452,1079,1,0,523,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,25226050
+T,345,34673,3462,1085,1,0,526,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,25325585
+T,346,34773,3472,1090,1,0,529,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,25425598
+T,347,34873,3482,1095,1,0,531,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,25525340
+T,348,34974,3492,1099,1,0,533,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,25567060
+T,349,35074,3502,1099,1,0,533,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,25567060
+T,350,35173,3512,1099,1,0,533,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,25567060
+T,351,35273,3522,1099,1,0,533,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,25567060
+ | answer: ALLOWED by user      
+inject_fault -> ok: spun for 1200 ms
+zeroOS> 
+T,352,35373,3532,1101,1,0,534,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,25567060
+T,353,35473,3542,1101,1,0,534,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,25567060
+T,354,35573,3552,1101,1,0,534,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,25567060
+T,355,35673,3562,1101,1,0,534,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,25567060
+T,356,35773,3572,1101,1,0,534,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,25567060
+T,357,35873,3582,1101,1,0,534,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,25567060
+T,358,35974,3592,1101,1,0,534,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,25567060
+T,359,36073,3602,1101,1,0,534,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,25567060
+T,360,36173,3612,1101,1,0,534,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,25567060
+T,361,36273,3622,1101,1,0,534,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,25567060
+T,362,36373,3632,1101,1,0,534,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,25567060
+T,363,36473,3642,1101,1,0,534,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,25567060
+T,364,36572,3652,1101,1,0,534,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,25576897
+tool inject_fault spin
+
+ +-- CONFIRM ----------------------------------------------------------+ 
+ | shell wants to run inject_fault spin [system]
+ | deliberately cause a fault to train the system intuition
+ | press  y = allow   n = deny   (physical keyboard only)
+ | waiting 20 s ...  
+T,365,36673,3662,1107,1,0,537,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,25677585
+T,366,36773,3672,1113,1,0,540,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,25777501
+T,367,36872,3682,1117,1,0,542,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,25876431
+T,368,36973,3692,1123,1,0,545,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,25976714
+T,369,37072,3702,1129,1,0,547,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,26075989
+T,370,37173,3712,1135,1,0,550,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,26176632
+T,371,37273,3722,1141,1,0,553,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,26276303
+T,372,37373,3732,1146,1,0,556,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,26376484
+T,373,37473,3742,1149,1,0,557,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,26411816
+T,374,37573,3752,1149,1,0,557,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,26411816
+T,375,37673,3762,1149,1,0,557,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,26411816
+T,376,37772,3772,1149,1,0,557,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,26411816
+ | answer: ALLOWED by user      
+inject_fault -> bad_args: bad arguments; expected: heap_leak|bad_free|demand_touch|spin <ms>|stack_use <kb>
+zeroOS> 
+T,377,37872,3782,1151,1,0,558,0,72,71,1,1,65536,69632,7767,10267,10237,1,3,26430957
+tool set_telstream off
+set_telstream -> ok: telstream=off
+zeroOS> tool get_metrics
+get_metrics -> ok: window_ms=999 cpu_busy_pct=2 timer_irq_ps=100 kbd_chars=24 heap_allocs=0 heap_used=65536 free_pages=7767 demand_faults=3 bad_frees=2
+zeroOS> devmode off
+developer mode OFF
+zeroOS> tool inject_fault spin 10
+inject_fault -> denied_by_policy: denied by policy: system-level tools need developer mode (devmode on)
+zeroOS> tool get_events
+get_events -> ok: total=6; t=24484 tool call denied a=0x00000003; t=28476 tool call denied a=0x00000002; t=29654 developer mode a=0x00000001; t=32853 demand fault a=0xFA000000; t=40092 developer mode; t=41273 tool call denied a=0x00000003
+zeroOS> audit
+audit: 21 calls since boot, showing last 21:
+  17.0s shell def get_uptime    readonly    ok
+  17.7s shell def get_memory    readonly    ok
+  18.4s shell def heap_check    readonly    ok
+  19.1s shell def pmm_check     readonly    ok
+  19.7s shell def ?             readonly    unknown_tool  nosuch
+  20.8s shell def set_telstream reversible  bad_args  maybe
+  22.0s shell def clear_events  destructive denied_by_user
+  23.2s shell def clear_events  destructive ok
+  24.4s shell def inject_fault  system      denied_by_policy  heap_leak
+  28.4s shell def clear_events  destructive denied_by_user
+  29.6s shell dev devmode       system      ok  on
+  31.2s shell dev inject_fault  system      ok  heap_leak
+  32.8s shell dev inject_fault  system      ok  demand_touch
+  33.8s shell dev set_telstream reversible  ok  on
+  36.5s shell dev inject_fault  system      ok  spin 1200
+  37.8s shell dev inject_fault  system      bad_args  spin
+  38.7s shell dev set_telstream reversible  ok  off
+  39.5s shell dev get_metrics   readonly    ok
+  40.0s shell def devmode       system      ok  off
+  41.2s shell def inject_fault  system      denied_by_policy  spin 10
+  42.0s shell def get_events    readonly    ok
+zeroOS> echo clean
+clean
+zeroOS> tool stack_check
+stack_check -> ok: ok size=16384 high_water=1476 free_min=14908
+zeroOS> settings
+settings: 4 keys, in memory (reset on reboot)
+  bg        = dark   [dark|ocean|sunset]  desktop background theme
+  term_fg   = white  [white|green|amber]  terminal text color
+  shadow    = on     [off|on]  window shadows
+  idle_exit = on     [off|on]  return to shell after 60 s idle
+zeroOS> settings set bg ocean
+settings: bg = ocean
+zeroOS> settings get bg
+  bg        = ocean  [dark|ocean|sunset]  desktop background theme
+zeroOS> settings set term_fg green
+settings: term_fg = green
+zeroOS> settings set shadow off
+settings: shadow = off
+zeroOS> settings set bg bogus
+settings: bad value 'bogus' for bg (dark|ocean|sunset)
+zeroOS> settings set nokey 1
+settings: unknown key 'nokey'
+keys: bg, term_fg, shadow, idle_exit
+zeroOS> tool settings list
+settings -> ok: ok bg=ocean term_fg=green shadow=off idle_exit=on
+zeroOS> tool settings set bg sunset
+settings -> ok: ok bg=sunset
+zeroOS> tool settings set nokey 1
+settings -> bad_args: unknown key: nokey (keys: bg,term_fg,shadow,idle_exit)
+zeroOS> settings reset
+settings: reset 3 key(s) to defaults
+zeroOS> settings
+settings: 4 keys, in memory (reset on reboot)
+  bg        = dark   [dark|ocean|sunset]  desktop background theme
+  term_fg   = white  [white|green|amber]  terminal text color
+  shadow    = on     [off|on]  window shadows
+  idle_exit = on     [off|on]  return to shell after 60 s idle
+zeroOS> events
+events: 11 since boot (showing last 11)
+      24.484 s  tool call denied (0x00000003)
+      28.476 s  tool call denied (0x00000002)
+      29.654 s  developer mode (0x00000001)
+      32.853 s  demand fault (0xFA000000)
+      40.092 s  developer mode (0x00000000)
+      41.273 s  tool call denied (0x00000003)
+      46.075 s  settings changed (0x00000001)
+      47.977 s  settings changed (0x00000101)
+      49.002 s  settings changed (0x00000200)
+      52.950 s  settings changed (0x00000002)
+      54.748 s  settings changed (0x0000FFFF)
+zeroOS> echo Hi, zerx oOS!
+Hi, zeroOS!
+zeroOS> foo
+unknown command: foo (type 'help')
+zeroOS>   
+zeroOS> help
+  help      list commands
+  clear     clear the screen
+  echo      print the rest of the line
+  uptime    time since boot
+  sleep     sleep <ms>: wait (keys typed meanwhile are queued)
+  mem       memory map, free pages, heap
+  memtest   self-test pages, paging and heap
+  cpu       processor model and features
+  mathtest  self-test floating point and math
+  bench     measure matrix speed, estimate LLM speed
+  disks     list disks
+  diskread  diskread <disk> <sector>: show a sector
+  diskcheck diskcheck <disk> <first> <count>: verify test pattern
+  diskbench diskbench <disk> <MB>: measure read speed
+  metrics   counters, rates and CPU load (last 1 s)
+  events    recent notable events
+  telstream telstream on|off: one sample per line on COM1
+  tools     list tools and their permission levels
+  tool      tool <name> [args]: call a tool through the permission layer
+  devmode   devmode on|off: developer mode (unlocks system-level tools)
+  settings  settings [get <key>|set <key> <value>|reset]: system settings
+  audit     audit log of tool calls
+  gfx       draw the framebuffer demo (gradient / rects / circles)
+  net       show network interface
+  api       api [json]: run an API request locally, or show usage
+  ping      ping <a.b.c.d>
+  dns       dns <name>: resolve an A record
+  desktop   enter the desktop (mouse + windows); ESC returns
+  wminfo    print window positions and focus (for tests)
+  run       run [loop|fault]: start a ring 3 task in the background
+  jobs      list background tasks
+  kill      kill <id>: stop a background task
+  shutdown  power off the machine (ACPI S5; falls back to halt)
+  version   kernel version
+zeroOS> clear
+zeroOS> 
