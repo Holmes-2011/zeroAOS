@@ -4,7 +4,7 @@ zeroAOS is an experimental, community-driven operating system project currently 
 
 zeroAOS（零度系统） 是一个处于实验阶段（V0.0.1）的开源操作系统项目。我们从最底层的引导层代码（Bootloader）开始构建，致力于打造一个极简、透明的系统内核。在正式版发布之前，我们向所有开发者开放，欢迎任何人提出建议并参与代码的修改与迭代，共同见证从零到一的突破。
 
-> **项目阶段**：整体处于 **V0.0.1**（早期）；引导层与内核已推进到 **v0.25**。
+> **项目阶段**：整体处于 **V0.0.1**（早期）；引导层与内核已推进到 **v0.25.1**。
 > 每一版的源码、上游原始压缩包、测试结果和原始串口日志都留档在 [`versions/`](versions/)。
 >
 > **Wiki**：每个子系统的实现详解、测试方法与路线图 → <https://github.com/Holmes-2011/zeroAOS/wiki>
@@ -16,7 +16,7 @@ zeroAOS（零度系统） 是一个处于实验阶段（V0.0.1）的开源操作
 一个从零写的 32 位 x86 裸机项目：**512 字节引导扇区 + 用 C 写的内核**，
 带串口调试输出、IDT 异常处理、PIC 重映射、PIT 时钟中断、PS/2 键盘输入、屏幕文字输出、内核命令行，内存管理（物理页分配、分页、内核堆）、浮点 / SSE2 和数学函数、ATA 硬盘驱动，以及感知层（计数器、采样、事件日志）。
 
-**当前版本：v0.25-settings（设置 app：主题 / 开发者 / API / 控件四页签 · 桌面应用化 · 观感重做 · 长按拖动图标）**
+**当前版本：v0.25.1（内核扩容到 192 KB · 设置 app 键盘导航 · 时钟 24h / 时区；沿用 v0.25 的设置 app · 桌面应用化 · 观感重做 · 长按拖动图标）**
 
 长期方向：把项目自己训练的模型和 Agent 整个放进 zeroAOS 本机运行。设计与路线图见 [`docs/agent-design.md`](docs/agent-design.md)。
 每一版的源码、上游原始压缩包、测试结果和原始串口日志都留档在 [`versions/`](versions/)。
@@ -54,6 +54,7 @@ zeroAOS（零度系统） 是一个处于实验阶段（V0.0.1）的开源操作
 | **v0.23 的 Agent 循环** | 宿主侧 `agent/`：协议 v1 客户端、scripted / OpenAI 兼容后端、桌面模式轮询桥接；`docs/images/v0.23-agent.png` |
 | **v0.24 的终端 + API** | `term.c` 终端窗口、`console_set_sink()`、`shell_exec_line()`；`agent/server.py`（HTTP `/v1/*`）+ `agent/mcp_stdio.py`（MCP）；`docs/images/v0.24-terminal.png` |
 | **v0.25：设置 + 桌面应用化 + 观感** | 本地新增：`settings.c` / `settings.h`（10 键设置表：主题 / 开发者 / API / 控件四类，改设置记 `EV_SETTINGS`）、`settings` 命令 + `settings` 工具（工具 13 → 14）；桌面小部件（RTC 时钟 / 系统状态）、强调色、背景网格、遥测流开关、UDP API 总开关；`wm.c` 桌面改成应用启动器（Terminal / Settings 两个桌面图标，单击启动、`x` 关闭、任务栏第二入口）；桌面观感重做（渐变 + 96px 网格 + 柔光背景、圆角渐变图标、8px 圆角窗口 + 12 层柔化阴影、渐变任务栏）；长按图标 450ms 拖动、松手吸附 16px 网格；`gfx.c` 新增 `gfx_get_draw_pixel()` |
+| **v0.25.1：内核扩容 + 键盘导航 + 时钟设置** | 本地优化：`Makefile` 的 `KERNEL_SECTORS` 256 → 384（内核上限 128 KB → **192 KB**，引导层读盘缓冲区上限 1150 扇区，镜像仍补零到 512 KB）；`keyboard.c` / `.h` 把方向键以 0x81~0x84 特殊码放进字符缓冲区；`wm.c` 设置 app 加键盘导航（←/→ 切页签、↑/↓ 选行、回车/空格切值、`r` 恢复默认、Tab 换页、ESC 关窗），时钟控件按 `clock_24h` / `clock_tz` 显示（12 小时制或 24 小时制、7 个固定时区、跨天自动进位）；`settings.c` / `.h` 设置键 10 → **12** |
 | **版本档案 / 测试脚本 / 测试记录** | 本地整理 |
 
 ## 作者与协作者
@@ -77,10 +78,11 @@ release-notes/           每个版本的 Release 说明文字
 .github/workflows/       推送 v* 标签时自动创建 Release；每次推送自动编译 + QEMU 启动测试
 docs/                    设计文档（系统内置 Agent 的设计与路线图）
 versions/                版本档案：每一版的源码 + 上游原包 + 测试结果 + 串口日志
-└── v0.25-settings/           ← 当前版本，要编译就进这个目录
+├── v0.25-settings/           ← 上一版：设置 app（四页签）+ 桌面应用化 + 观感 + 长按拖动
+└── v0.25.1/                  ← 当前版本，要编译就进这个目录
 ```
 
-**当前版本的源码在 `versions/v0.25-settings/`**，里面这些文件：
+**当前版本的源码在 `versions/v0.25.1/`**，里面这些文件：
 
 ```
 boot.asm        16 位汇编：BIOS 入口 -> LBA 读盘 -> 要 E820 内存地图 -> 开 A20 -> 保护模式 -> 把内核复制到 1MB
@@ -91,11 +93,11 @@ idt.c / idt.h   中断描述符表（IDT），256 项，注册 0~47 号门
 isr.asm         0~31 号异常 + 0~15 号 IRQ 的入口桩，以及 idt_flush（lidt 指令）
 pic.c / pic.h   8259 PIC 重映射：硬件中断号从 0~15 挪到 32~47，避开 CPU 异常号
 pit.c / pit.h   8253/8254 PIT 定时器：通道 0 设成 100 Hz，每次 IRQ0 让 tick 加一
-keyboard.c / .h PS/2 键盘驱动：IRQ1 读扫描码 → 翻译成字符 → 环形缓冲区
+keyboard.c / .h PS/2 键盘驱动：IRQ1 读扫描码 → 翻译成字符 → 环形缓冲区（v0.25.1 方向键以 0x81~0x84 特殊码入缓冲区）
 vga.c / vga.h   屏幕文字输出：80×25、16 色、硬件光标、写满自动上滚
 console.c / .h  同一份文字同时写屏幕和串口
 shell.c / .h    内核命令行：读一行 → 查命令表执行
-settings.c / .h 系统设置：10 个键的键值表（主题 / 开发者 / API / 控件四类）+ 校验 + EV_SETTINGS 事件 + 遥测流等副作用（v0.25）
+settings.c / .h 系统设置：12 个键的键值表（主题 / 开发者 / API / 控件四类）+ 校验 + EV_SETTINGS 事件 + 遥测流等副作用（v0.25；v0.25.1 加 clock_24h / clock_tz）
 pmm.c / .h      物理页分配：按 E820 地图，用位图管理每一页 4KB
 paging.c / .h   分页：内核高半区 + 物理内存直接映射窗口（768MB），低 3GB 不映射（抓空指针）
 heap.c / .h     内核堆 kmalloc / kfree（0xF0000000 起，按需映射）
@@ -137,12 +139,12 @@ count_pixels.py 测试用：统计一张截图里某个颜色范围内的像素�
 mouse.c / .h    PS/2 鼠标：aux 通道、IRQ12、3 字节包（v0.19）
 pci.c / .h      PCI 配置空间、按 class 找控制器（v0.20）
 usb.c / .h      UHCI + USB 枚举 + HID 平板绝对坐标（v0.20）
-wm.c / .h       桌面与应用窗口：桌面图标、指针、拖动、焦点、应用开 / 关（v0.19；v0.25 加 Settings，v0.25 桌面应用化，v0.25 观感重做 + 图标拖动）
+wm.c / .h       桌面与应用窗口：桌面图标、指针、拖动、焦点、应用开 / 关（v0.19；v0.25 加 Settings，v0.25 桌面应用化，v0.25 观感重做 + 图标拖动；v0.25.1 设置 app 键盘导航 + 时钟 24h / 时区）
 userbin.asm     用 incbin 把两个用户程序嵌进内核（v0.16）
-Makefile        拼出可启动镜像 build/os-image.bin
+Makefile        拼出可启动镜像 build/os-image.bin（KERNEL_SECTORS=384，内核上限 192 KB）
 test-boot.sh    自动化引导测试（macOS / Linux 双平台可用；v0.25 兼容 UTM 装在 ~/Applications）
 test-gui.sh     桌面 / 应用窗口的端到端测试（图标 → 启动 Terminal / Settings、ESC、Exit；QEMU + 帧缓冲像素校验；v0.25 核对圆角图标像素）
-test-settings.sh 设置 app 端到端测试（四页签切换 / 改值 / 控件开关 / reset / 长按拖动图标，真机像素 + 串口核对；v0.25）
+test-settings.sh 设置 app 端到端测试（四页签切换 / 改值 / 控件开关 / reset / 长按拖动图标，真机像素 + 串口核对；v0.25；v0.25.1 加键盘导航：方向键切页 / 选行、回车切值、ESC 关窗）
 ```
 
 引导层两个汇编文件（`boot.asm` + `entry.asm`）去掉注释后合计 277 行，只做"把 CPU 从 16 位
@@ -185,7 +187,7 @@ sudo apt-get install nasm clang lld qemu-system-x86 python3
 ## 编译 + 运行
 
 ```bash
-cd zeroAOS/versions/v0.25-settings
+cd zeroAOS/versions/v0.25.1
 make                 # 生成 build/os-image.bin（默认从命令行启动）
 make AUTO_DESKTOP=1  # 生成开机直接进桌面的镜像
 make run    # 用 QEMU 启动它
@@ -195,7 +197,7 @@ make run    # 用 QEMU 启动它
 直接开机，不做开机动画/logo 这些"杂七杂八"的东西，启动日志也只走串口：
 
 ```
-zeroAOS v0.25
+zeroAOS v0.25.1
 Type 'help' for a list of commands.
 
 zeroAOS> _
@@ -225,11 +227,11 @@ zeroAOS> _
 | `tool <名字> [参数]` | 通过工具层调用一个工具：按等级直接执行 / 弹确认框 / 拒绝，并写审计 |
 | `devmode on\|off` | 开发者模式（解锁系统级工具；打开要过确认框） |
 | `audit` | 工具调用的审计日志 |
-| `settings` / `settings get <key>` / `settings set <key> <value>` / `settings reset` | 查看 / 修改系统设置（10 个键：背景 / 强调色 / 终端色 / 阴影 / 网格 / 空闲退出 / 遥测流 / UDP API / 时钟控件 / 状态控件；只在内存，重启回默认） |
+| `settings` / `settings get <key>` / `settings set <key> <value>` / `settings reset` | 查看 / 修改系统设置（12 个键：背景 / 强调色 / 终端色 / 阴影 / 网格 / 空闲退出 / 遥测流 / UDP API / 时钟控件 / 时钟 24 小时制 / 时区 / 状态控件；只在内存，重启回默认） |
 | `sleep <毫秒>` | 等一会儿（期间敲的键会排队） |
 | `run` | 在后台起一个 ring 3 程序（`run loop` 跑 2 秒 tick 循环，`run fault` 故意缺页） |
 | `gfx` | 画一个帧缓冲演示（渐变 / 矩形 / 圆） |
-| `desktop` | 进入桌面：两个应用图标（Terminal / Settings），单击图标启动应用，长按图标可拖动（松手吸附 16px 网格），ESC 回命令行 |
+| `desktop` | 进入桌面：两个应用图标（Terminal / Settings），单击图标启动应用，长按图标可拖动（松手吸附 16px 网格），设置窗口可用键盘操作（方向键切页 / 选行、回车切值、`r` 恢复默认、ESC 关窗），ESC 回命令行 |
 | `net` | 显示 MAC / IP / 网关 / 链路 |
 | `ping <ip>` | ICMP echo，打印往返时间 |
 | `dns <name>` | 解析 A 记录并打印 IP |
@@ -237,30 +239,30 @@ zeroAOS> _
 | `jobs` | 列出后台任务和状态 |
 | `kill <id>` | 杀掉一个后台任务 |
 | `shutdown` | 关机：写 ACPI PM1a_CNT 让宿主机断电；真机关不掉时退化成停机 |
-| `version` | 内核版本（v0.25） |
+| `version` | 内核版本（v0.25.1） |
 
 屏幕上的所有内容也会同步写到串口，`make run` 的终端里能看到一模一样的一份。
 终端里还会先打出**十八行**启动日志：
 
 ```
-zeroAOS kernel v0.25: entered protected mode, kmain() started
-zeroAOS kernel v0.25: IDT installed, CPU exceptions now caught
-zeroAOS kernel v0.25: PIT at 100 Hz, IRQ0 enabled
-zeroAOS kernel v0.25: PS/2 keyboard on IRQ1 enabled
-zeroAOS kernel v0.25: PS/2 mouse on IRQ12 enabled
-zeroAOS kernel v0.25: FPU + SSE2 enabled
-zeroAOS kernel v0.25: clock source: TSC
-zeroAOS kernel v0.25: physical memory manager ready
-zeroAOS kernel v0.25: paging: higher-half kernel at 0xC0100000, low 3GB unmapped
-zeroAOS kernel v0.25: graphics: 1024x768x32 via VBE
-zeroAOS kernel v0.25: user mode: ring 3 segments + TSS ready
-zeroAOS kernel v0.25: kernel heap ready at 0xF0000000
-zeroAOS kernel v0.25: telemetry sampling every 100 ms
-zeroAOS kernel v0.25: ATA disks found: 1
-zeroAOS kernel v0.25: shell ready on screen and COM1
-zeroAOS kernel v0.25: settings ready (10 keys, in memory)
-zeroAOS kernel v0.25: agent bridge listening on COM1 (protocol v1)
-zeroAOS kernel v0.25: tool layer ready, developer mode off
+zeroAOS kernel v0.25.1: entered protected mode, kmain() started
+zeroAOS kernel v0.25.1: IDT installed, CPU exceptions now caught
+zeroAOS kernel v0.25.1: PIT at 100 Hz, IRQ0 enabled
+zeroAOS kernel v0.25.1: PS/2 keyboard on IRQ1 enabled
+zeroAOS kernel v0.25.1: PS/2 mouse on IRQ12 enabled
+zeroAOS kernel v0.25.1: FPU + SSE2 enabled
+zeroAOS kernel v0.25.1: clock source: TSC
+zeroAOS kernel v0.25.1: physical memory manager ready
+zeroAOS kernel v0.25.1: paging: higher-half kernel at 0xC0100000, low 3GB unmapped
+zeroAOS kernel v0.25.1: graphics: 1024x768x32 via VBE
+zeroAOS kernel v0.25.1: user mode: ring 3 segments + TSS ready
+zeroAOS kernel v0.25.1: kernel heap ready at 0xF0000000
+zeroAOS kernel v0.25.1: telemetry sampling every 100 ms
+zeroAOS kernel v0.25.1: ATA disks found: 1
+zeroAOS kernel v0.25.1: shell ready on screen and COM1
+zeroAOS kernel v0.25.1: settings ready (12 keys, in memory)
+zeroAOS kernel v0.25.1: agent bridge listening on COM1 (protocol v1)
+zeroAOS kernel v0.25.1: tool layer ready, developer mode off
 ```
 
 判断方法：
@@ -370,13 +372,19 @@ system halted.
   调用工具（scripted / OpenAI 兼容后端）；桌面模式下桥接也由桌面循环轮询
 - **v0.24** — 终端-first 图形界面：开机进桌面，命令行变成 Terminal 窗口；
   管理 API（HTTP `/v1/*`）+ MCP stdio，AI 可列/调工具、跑 Agent 循环
-- **v0.25（当前）** — 设置 app + 桌面应用化 + 观感重做：
+- **v0.25** — 设置 app + 桌面应用化 + 观感重做：
   内核 10 键设置表，设置 app 分 Theme / Developer / API / Widgets 四个页签（主题、强调色、网格、
   开发者选项、UDP API 开关、时钟 / 系统状态小部件）+ `settings` 命令 / 工具（工具 13 → 14）；
   桌面变成应用启动器——开机只有 Terminal / Settings 两个圆角图标，单击启动、`x` 关闭、任务栏作第二入口；
   观感重做：渐变 + 96px 网格 + 柔光背景，圆角渐变图标 + 标签阴影，8px 圆角窗口 + 12 层柔化阴影，
   渐变任务栏；长按图标 450ms 拖动、松手吸附 16px 网格（短按仍启动）；
   设置与图标位置只在内存，重启回默认；版本串统一 v0.25
+- **v0.25.1（当前）** — 小优化版：内核扩容 + 设置键盘导航 + 时钟 24h / 时区：
+  `KERNEL_SECTORS` 256 → 384（内核上限 128 KB → **192 KB**；v0.25 的内核真实体积 127,560 字节，
+  这一版 130,072 字节，离旧的 131,072 字节上限只剩 1,000 字节）；引导层读盘缓冲区上限 1150 扇区，384 安全，镜像仍补零到 512 KB；
+  设置 app 加键盘导航（←/→ 切页签、↑/↓ 选行、回车 / 空格切值、`r` 恢复默认、Tab 换页、ESC 关设置窗口，
+  鼠标操作保留）；时钟控件新增 24 小时制 / 时区（`clock_24h` / `clock_tz`，设置共 12 键，时区
+  UTC / UTC+1 / UTC+3 / UTC+5:30 / UTC+8 / UTC-5 / UTC-8，跨天自动进位）；版本串统一 v0.25.1
 
 ## 版本档案：`versions/`
 
@@ -418,7 +426,8 @@ versions/
 ├── v0.22.1/
 ├── v0.23-agent/
 ├── v0.24-api/                 ← 终端 + HTTP 管理 API + MCP 快照
-├── v0.25-settings/     ← 当前版本：设置 app（四页签）+ 桌面应用化 + 观感 + 长按拖动
+├── v0.25-settings/     ← 设置 app（四页签）+ 桌面应用化 + 观感 + 长按拖动快照
+├── v0.25.1/            ← 当前版本：内核扩容到 192 KB + 设置键盘导航 + 时钟 24h / 时区
 └── experiments/                  ← 不属于版本线的独立实验（图形模式画圆环）
 ```
 
@@ -429,16 +438,16 @@ versions/
 
 复现方式随版本而变：早期版本（内核不超过 40 扇区、只有 `kernel` / `idt` / `pic` 等少数模块）
 可以用 `./versions/build-and-test.sh <版本目录名>` 重新构建；v0.13 之后模块数到 30+、内核预留
-128 KB，该脚本跑不了，请直接用版本目录里的 `./test-boot.sh`（详见 [`versions/README.md`](versions/README.md)）。
+192 KB，该脚本跑不了，请直接用版本目录里的 `./test-boot.sh`（详见 [`versions/README.md`](versions/README.md)）。
 
 ## 兼容性：为什么镜像要补零到 512 KB
 
-`make` 构建出来的 `build/os-image.bin` 实际内容只有 **131,584 字节**（512 字节引导扇区 + 补齐到
-128 KB 的内核；v0.16 的内核真实代码约 71 KB，本机实测 71,340 字节），但**会被补零到 512 KB**。
+`make` 构建出来的 `build/os-image.bin` 实际内容只有 **197,120 字节**（512 字节引导扇区 + 补齐到
+192 KB 的内核；v0.25.1 内核真实代码 130,072 字节，v0.16 时只有约 71 KB），但**会被补零到 512 KB**。
 
 原因是磁盘控制器的世代差异：
 
-| 控制器 | QEMU 机型 | 对 131 KB 镜像 |
+| 控制器 | QEMU 机型 | 对 197 KB 镜像 |
 |---|---|---|
 | **IDE / PATA**（1986） | `-M pc`（i440FX + PIIX，1996） | ✅ 接受 |
 | **AHCI / SATA**（现代） | `-M q35`（Q35 + ICH9，2009） | ❌ **拒绝启动** |
@@ -448,7 +457,7 @@ AHCI 路径下 SeaBIOS 要按容量推算磁盘几何，盘太小会推算失败
 实测阈值：≤256 KB 失败，≥512 KB 成功。
 
 **现代真机和现代虚拟机用的都是 AHCI**，所以这不是冷门机型的怪癖，而是真实的可移植性问题。
-补进去的全是零，不影响引导层真正读取的那 256 个扇区（`KERNEL_SECTORS`，见 Makefile）。
+补进去的全是零，不影响引导层真正读取的那 384 个扇区（`KERNEL_SECTORS`，见 Makefile）。
 
 实测（补零后）：
 
@@ -496,7 +505,7 @@ q35   成功 15 / 15
 
 - 桌面继续补：应用只有两个、没有开始菜单 / 应用列表；图标能拖动但不能重命名 / 自动排布，窗口还差缩放和最小化
 - 圆角 / 阴影 / 柔光都是 CPU 逐像素整数 alpha 混合画的，窗口多时会变慢，可以再找更省的画法
-- 设置窗口加键盘操作（方向键选值、Tab 切行），现在只能点值按钮循环切换
+- 设置窗口的键盘导航只覆盖设置 app，还没有全桌面统一的 Tab / 焦点模型（其他窗口仍只认鼠标）
 - 背景主题只管桌面背景、终端颜色只管文字，还不是完整的主题系统
 - 把 CI 里的 QEMU / clang 版本固定下来，避免上游升级导致测试结果漂移
 - 用户态继续补齐：`fork` / `wait`、按程序单独配额、把工具调用从 ring 3 走完整的审计链
