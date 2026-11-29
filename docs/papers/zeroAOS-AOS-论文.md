@@ -7,11 +7,11 @@
 
 ## 摘要
 
-大语言模型（LLM）智能体正在改变人与计算机的交互方式，但当前绝大多数智能体都作为**应用层外挂**存在：它们通过截图、API 或命令行与操作系统交互，既看不到系统内部真实的资源状态，也无法在调度、内存、I/O、设备层面做细粒度优化。本文提出 **AOS（Agentic Operating System）**：一种**操作系统本身即智能体**的分层架构。AOS 将系统划分为五层——用户、**顶层 Agent**、应用程序、**OS Agent（操作系统本身）**、硬件；顶层 Agent 负责理解用户意图与任务规划，OS Agent 负责资源调度、硬件管理与系统优化，两者通过受控接口协作，应用程序则是双方共同使用的能力与界面。为验证该架构，本文在 32 位 x86 裸机环境上实现了原型系统 **zeroAOS**：它包含自研内核、图形桌面与四个基础应用（终端、设置、预览、播放器）、工具权限层（四级权限、物理确认框、审计日志）、宿主 Agent 桥接协议，以及可查询/可优化硬件资源的 OS Agent 模块。自动化测试覆盖六种 QEMU 机器/内存配置共 186 项检查，并完成桌面、设置、持久化等专项测试。实验表明，AOS 的两层 Agent 结构在保持"人类最终控制权"的前提下，为操作系统级的智能调度与优化提供了可实现的工程路径。
+大语言模型（LLM）智能体正在改变人与计算机的交互方式，但当前绝大多数智能体都作为**应用层外挂**存在：它们通过截图、API 或命令行与操作系统交互，既看不到系统内部真实的资源状态，也无法在调度、内存、I/O、设备层面做细粒度优化。本文提出 **AOS（Agentic Operating System）**：一种**操作系统本身即智能体**的分层架构。AOS 的主干顺序是 **用户 → 应用程序 → 操作系统 → 硬件**，其中**操作系统本身就是第二层 Agent（OS Agent）**，用户侧还有一个**顶层 Agent** 接入用户与应用程序之间；顶层 Agent 负责理解用户意图与任务规划，OS Agent 负责资源调度、硬件管理与系统优化，两者通过受控接口协作，应用程序则是双方共同使用的能力与界面。为验证该架构，本文在 32 位 x86 裸机环境上实现了原型系统 **zeroAOS**：它包含自研内核、图形桌面与四个基础应用（终端、设置、预览、播放器）、工具权限层（四级权限、物理确认框、审计日志）、宿主 Agent 桥接协议，以及可查询/可优化硬件资源的 OS Agent 模块。自动化测试覆盖六种 QEMU 机器/内存配置共 186 项检查，并完成桌面、设置、持久化等专项测试。实验表明，AOS 的两层 Agent 结构在保持"人类最终控制权"的前提下，为操作系统级的智能调度与优化提供了可实现的工程路径。
 
 **关键词**：智能操作系统；LLM 智能体；操作系统架构；人机交互；权限与审计；zeroAOS
 
-**Abstract.** Large language model (LLM) agents are changing how people interact with computers, yet most of them remain external add-ons: they drive applications through screenshots, APIs or shells, with little visibility into the operating system's internal state and almost no ability to schedule or optimize resources. This paper proposes **AOS (Agentic Operating System)**, a layered architecture in which **the operating system itself is an agent**. AOS consists of five layers—user, **top-level agent**, applications, **OS agent (the operating system itself)**, and hardware. The top-level agent understands user intent and plans tasks; the OS agent schedules resources, manages hardware and performs optimization; applications provide shared capabilities and interfaces. Both agents interact only through a single controlled entry (the tool layer), preserving least privilege, human-in-the-loop confirmation and auditability. We implement a bare-metal prototype, **zeroAOS**, on 32-bit x86: a self-contained kernel, a graphical desktop with four basic applications (Terminal, Settings, Preview, Player), a four-level tool permission system with kernel-drawn confirmation dialogs and an audit ring, a serial bridge for host-side agents, persistent settings/icon storage, and an OS-agent module that reports and reasons about hardware resources. Automated tests cover 186 checks across six QEMU machine/memory/CPU configurations, and dedicated suites validate the desktop, settings, persistence and basic applications. The prototype shows that the two-layer agent architecture is implementable while keeping ultimate control in human hands, and it offers a concrete engineering path toward operating systems that can be instructed, explained and optimized in natural language.
+**Abstract.** Large language model (LLM) agents are changing how people interact with computers, yet most of them remain external add-ons: they drive applications through screenshots, APIs or shells, with little visibility into the operating system's internal state and almost no ability to schedule or optimize resources. This paper proposes **AOS (Agentic Operating System)**, a layered architecture in which **the operating system itself is an agent**. AOS is organized as a vertical chain **user → applications → operating system → hardware**, where **the operating system itself is the second-layer agent (OS agent)** and a **top-level agent** attaches between the user and applications. The top-level agent understands user intent and plans tasks; the OS agent (the OS itself) schedules resources, manages hardware and performs optimization; applications provide the shared capabilities and interfaces. Both agents interact only through a single controlled entry (the tool layer), preserving least privilege, human-in-the-loop confirmation and auditability. We implement a bare-metal prototype, **zeroAOS**, on 32-bit x86: a self-contained kernel, a graphical desktop with four basic applications (Terminal, Settings, Preview, Player), a four-level tool permission system with kernel-drawn confirmation dialogs and an audit ring, a serial bridge for host-side agents, persistent settings/icon storage, and an OS-agent module that reports and reasons about hardware resources. Automated tests cover 186 checks across six QEMU machine/memory/CPU configurations, and dedicated suites validate the desktop, settings, persistence and basic applications. The prototype shows that the two-layer agent architecture is implementable while keeping ultimate control in human hands, and it offers a concrete engineering path toward operating systems that can be instructed, explained and optimized in natural language.
 
 **Keywords:** agentic operating system; LLM agents; OS architecture; human–computer interaction; permission and audit; zeroAOS
 
@@ -69,26 +69,34 @@ AIOS [7] 提出把 LLM 服务从智能体应用中隔离到内核，提供调度
 
 ### 3.1 分层模型
 
-AOS 由五层构成（图 1）：
+AOS 的层次顺序严格按图 1：**用户 → 应用程序 → 操作系统 → 硬件**，四层之间是双向箭头；
+两个 Agent 在左侧接入这条主干：
 
-![图 1　AOS 分层架构（第二层 Agent = 操作系统本身）](fig-architecture.png)
+- **顶层 Agent** 连接「用户」与「应用程序」：接收用户的自然语言意图，转成应用/系统可执行的动作；
+- **第二层 Agent 就是操作系统本身（OS Agent）**：连接「应用程序」与「操作系统」，
+  负责调度、内存、I/O、驱动与资源优化；
+- 应用程序仍是用户与 Agent 共同使用的能力与界面层。
 
-**图 1　AOS 的五层结构（第二层 Agent 即操作系统本身）**
+![图 1　AOS 分层：用户 → 应用程序 → 操作系统（本身即第二层 Agent）→ 硬件；顶层 Agent 与 OS Agent 在左侧接入](fig-architecture.png)
+
+**图 1　AOS 分层（顺序与白板草图一致：用户 / 应用程序 / 操作系统 / 硬件；左侧两个 Agent）**
 
 ### 3.2 两层 Agent 的职责划分
 
-| 维度 | 顶层 Agent | OS Agent（操作系统） |
+| 维度 | 顶层 Agent | 第二层 Agent（OS Agent = 操作系统本身） |
 |---|---|---|
-| 位置 | 用户侧（宿主机模型/会话） | 内核内 |
+| 位置 | 用户与应用之间（宿主机模型/会话） | 就是「操作系统」这一层 |
 | 输入 | 用户自然语言、上下文、应用状态 | 资源计数器、调度器状态、设备状态、上层指令 |
 | 输出 | 任务计划、系统指令、解释 | 调度/内存/IO/设备动作、状态报告、优化建议 |
 | 权限 | 不能直接访问硬件；只能经受控入口 | 唯一能直接操作硬件的层 |
 | 失败影响 | 任务失败，可重试/回滚 | 系统级影响，需要审计与保护 |
 
-形式化地，AOS 可表示为六元组 \( \mathcal{A} = (U, T, A, O, H, \Pi) \)：用户 \(U\)、顶层 Agent \(T\)、应用程序集合 \(A\)、OS Agent \(O\)、硬件 \(H\)、受控入口策略 \(\Pi\)。系统行为是两条回路的组合：
+形式化地，AOS 可表示为六元组 \( \mathcal{A} = (U, A, O, H, T, \Pi) \)：
+用户 \(U\)、应用程序集合 \(A\)、**OS Agent \(O\)（即操作系统本身）**、硬件 \(H\)、
+顶层 Agent \(T\)、受控入口策略 \(\Pi\)。主干顺序是 \(U \to A \to O \to H\)，两条 Agent 回路为：
 
-- **意图回路**：\(U \to T \to \Pi \to O \to H\)，即用户意图经顶层 Agent 翻译为受控指令，由 OS Agent 执行；
-- **观察回路**：\(H \to O \to \Pi \to T \to U\)，即 OS Agent 采集硬件/资源状态，经顶层 Agent 解释给用户。
+- **意图回路**：\(U \to T \to \Pi \to A/O \to H\)，用户意图经顶层 Agent 翻译为受控动作；
+- **观察回路**：\(H \to O \to \Pi \to T \to U\)，OS Agent 采集硬件/资源状态，经顶层 Agent 解释给用户。
 
 两条回路都**不绕过 \(\Pi\)**：所有会改变系统状态的动作必须经过唯一的受控入口。
 

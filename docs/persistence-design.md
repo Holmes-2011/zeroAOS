@@ -3,7 +3,7 @@
 > 状态：**已实现（v0.26 第一版；v0.28 升到 v2 布局：4 个图标位置）**。本文说明"为什么这样存、扇区长什么样、读写怎么走、
 > 坏了怎么办、怎么测"。完整文件系统与审计日志落盘不在这一版（见文末"以后"）。
 >
-> 相关代码：`versions/v0.28-macos/persist.c` / `persist.h`、`ata.c`、`blockdev.c` / `blockdev.h`、
+> 相关代码：`versions/v0.29-gpu/persist.c` / `persist.h`、`ata.c`、`blockdev.c` / `blockdev.h`、
 > `settings.c`、`wm.c`、`kernel.c`。版本说明见 [`release-notes/v0.28.md`](../release-notes/v0.28.md)。
 
 ## 一、目标与非目标
@@ -186,7 +186,7 @@ persist_save()
 ### 手工验证
 
 ```bash
-cd versions/v0.28-macos
+cd versions/v0.29-gpu
 make
 ./test-persist.sh                                   # 两次启动的持久化测试
 # 或者手动：改设置 → 关 QEMU → 用同一个镜像再启动 → settings 看值还在不在

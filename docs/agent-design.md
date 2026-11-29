@@ -3,7 +3,7 @@
 > v0.28 起，整体分层（用户 / 应用 / **Agent 层** / 系统 / 硬件）见
 > [`aos-architecture.md`](aos-architecture.md)；本文只讲模型、工具、权限这些 Agent 内部设计。
 
-> 状态：**设计草案**（v0.6.1 时撰写，v0.10 时按项目决定改写，v0.12 时调整路线图，v0.25 时补上系统设置 + 桌面应用化 + 观感重做，v0.25.1 时补上内核扩容 + 设置键盘导航 + 时钟 24h / 时区，v0.26 时补上持久化（ATA 写盘 + 设置 / 图标位置落盘），v0.28 时补上 AOS 双层 Agent 骨架（Agent 服务层 + OS Agent）+ macOS 观感 + 4 个基础应用；路线图随版本更新）。
+> 状态：**设计草案**（v0.6.1 时撰写，v0.10 时按项目决定改写，v0.12 时调整路线图，v0.25 时补上系统设置 + 桌面应用化 + 观感重做，v0.25.1 时补上内核扩容 + 设置键盘导航 + 时钟 24h / 时区，v0.26 时补上持久化（ATA 写盘 + 设置 / 图标位置落盘），v0.28 时补上 AOS 双层 Agent 骨架（Agent 服务层 + OS Agent）+ macOS 观感 + 4 个基础应用，v0.29 时补上 virtio-gpu 2D 显示后端（UTM 里 virtio-vga 花屏根治）；路线图随版本更新）。
 > 本文只定方向和顺序，不含实现代码。这份文档的作用是让每一步都朝这个方向走，
 > 而不是走到一半发现地基不对。
 
@@ -193,6 +193,7 @@ Agent 循环解析出来，交给工具接口；工具接口按权限等级决�
 | **持久化** | **v0.26** ✅ | ATA PIO 写盘（`WRITE SECTORS` `0x30` / 扩展 `0x34` + `FLUSH CACHE` `0xE7`）；块设备接口加 `write` 指针 + `blockdev_write()` / `blockdev_writable()`；启动盘 `ata0` 的 **LBA 1000** 保留扇区存 512 字节配置（magic `"zeroAOS1"` + version + checksum + 12 个设置值 + 2 个图标坐标）；开机 `persist_init()` 校验后 `settings_restore()` 恢复（不记事件、不触发保存），进桌面恢复图标坐标；改设置 / 拖完图标自动落盘；无可写盘或校验不通过时静默退回内存模式；设计见 [`persistence-design.md`](persistence-design.md) | **Agent 的配置类状态第一次能跨重启**；审计日志落盘和完整文件系统仍是下一步（文件系统读写的接口就从这里长出来） |
 | 桌面观感 v2 | **v0.27** ✅ | `wm.c` 壁纸缓存——背景的渐变 / 96px 网格 / 右上柔光开机算一次，存进 3 MB 缓冲，之后每帧只做 blit；桌面图标 4×4 超采样抗锯齿 + 鼠标悬停反馈；`gfx.c` 行 / 精灵拷贝从 `memcpy` 改 32 位字循环；其余同 v0.26 | 桌面每帧不再重算背景，整屏重绘更快 |
 | **AOS 双层 Agent + macOS 观感 + 4 个基础应用** | **v0.28** ✅ | 顶层 Agent 服务层 `agent_service.c` / `.h`（应用登记 + `agent_request()` 统一入口 → `tools_invoke()`）；**OS Agent** `os_agent.c` / `.h`（`report` / `optimize` / `policy` + `os_agent_tick()` 每秒资源观察，优化仍只是判断与建议）；macOS 观感（交通灯 / 标题居中 / 窗口圆角 4×4 超采样 AA）；基础应用 2 → 4（Terminal / Settings / Preview / Player）；持久化 v2（4 个图标坐标）；沿用 v0.27 的 3 MB 壁纸缓存与 `gfx.c` 32 位字行拷贝；新命令 `agent` / `aos`、新工具 `os_agent`（工具 14 → 15）；分层见 [`aos-architecture.md`](aos-architecture.md) | **AOS 分层第一次落进代码**：顶层 Agent 负责「想」、OS Agent 负责「做和调度」；优化动作下一步才真正执行 |
+| **GPU 显示后端 virtio-gpu 2D** | **v0.29** ✅ | 新增 `virtio_gpu.c` / `.h`：**legacy + modern virtio-pci** 两条路径；guest 后台缓冲 attach 成 GPU 资源（`RESOURCE_CREATE_2D` + `RESOURCE_ATTACH_BACKING`），脏区用 `TRANSFER_TO_HOST_2D` + `RESOURCE_FLUSH` 扫描输出；`gfx_gpu_start()` / `gfx_present()` 接进显示路径，没有 virtio-gpu 时回退 VBE LFB；绘制仍是 CPU 逐像素（2D only，无 virgl / 3D）；新增 `test-gpu.sh`（4 项）；见 [`release-notes/v0.29.md`](../release-notes/v0.29.md) | 桌面画面经 GPU 资源扫描输出，**UTM 里 virtio-vga 的花屏根治**；显示后端接口从此有了真实实现，为以后「显示 / 刷新率」类优化动作铺路 |
 | Agent 搬进 zeroAOS（阶段 A） | 之后 | 协议从串口换成系统调用；模型推理（积木式引擎）在用户态运行 | 不再依赖宿主机 |
 | 64 位 | 之后 | 长模式、更大地址空间 | 3B 以上的模型 |
 

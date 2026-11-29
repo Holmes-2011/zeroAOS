@@ -16,11 +16,11 @@
 
 ```bash
 # 在 zeroAOS 仓库根目录，先起一个带串口 TCP 的 QEMU（wait=on，先连后启动）
-qemu-system-i386 -M pc -m 64 -drive format=raw,file=versions/v0.28-macos/build/os-image.bin \
+qemu-system-i386 -M pc -m 64 -drive format=raw,file=versions/v0.29-gpu/build/os-image.bin \
   -serial tcp:127.0.0.1:5621,server=on,wait=on -display none -monitor none &
 
 # 确定性脚本后端：调用 get_uptime、heap_check
-cd versions/v0.28-macos
+cd versions/v0.29-gpu
 python3 -m agent --port 5621 --backend scripted \
   --plan '[{"tool":"get_uptime"},{"tool":"heap_check"},{"final":"ok"}]' --verbose
 ```
@@ -28,7 +28,7 @@ python3 -m agent --port 5621 --backend scripted \
 输出：
 
 ```
-welcome: {'type': 'welcome', 'version': 1, 'kernel': 'v0.28', ...}
+welcome: {'type': 'welcome', 'version': 1, 'kernel': 'v0.29', ...}
 [tool] get_uptime  -> ok
 uptime_ms=...
 [tool] heap_check  -> ok
@@ -85,7 +85,7 @@ curl -s http://127.0.0.1:8765/healthz
 
 # 系统概况：内核版本 / 开发者模式 / 启动时长 / 工具数
 curl -s http://127.0.0.1:8765/v1/status
-# {"kernel":"v0.28","devmode":0,"uptime_ms":1234,"tools":15}
+# {"kernel":"v0.29","devmode":0,"uptime_ms":1234,"tools":15}
 
 # 工具清单（每个工具带 level）
 curl -s http://127.0.0.1:8765/v1/tools
@@ -193,7 +193,7 @@ python3 agent/test_mcp.py
 IMAGE=/path/to/os-image.bin python3 agent/test_mcp.py
 ```
 
-- 默认镜像 `versions/v0.28-macos/build/os-image.bin`；也可以用 `$1`、`--image` 或 `IMAGE` 环境变量指定。
+- 默认镜像 `versions/v0.29-gpu/build/os-image.bin`；也可以用 `$1`、`--image` 或 `IMAGE` 环境变量指定。
   镜像不存在时脚本打印 `[跳过]` 并以 0 退出（不会伪造结果）。
 - QEMU 用 `-snapshot` 启动，不写回镜像；端口被占用时会自动换一个空闲端口。
 - `QEMU` / `QEMU_BIOS` 环境变量可覆盖 QEMU 路径和 `-L` 固件目录。
@@ -226,4 +226,4 @@ IMAGE=/path/to/os-image.bin python3 agent/test_mcp.py
 - 只实现了 v1 协议里的 hello / tools / call / result / event 读取；`verdict` 和采样流解析还没做。
 - 需要确认的工具会等内核的确认框；自动化测试里不要调用破坏性工具。
 - 桌面模式下桥接由桌面循环轮询（v0.23 起），所以开机进桌面时 Agent 仍可用
-  （v0.28 桌面有 4 个应用图标（Terminal / Settings / Preview / Player）、默认不开窗口，桥接照常轮询）。
+  （v0.29 桌面有 4 个应用图标（Terminal / Settings / Preview / Player）、默认不开窗口，桥接照常轮询）。

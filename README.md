@@ -4,7 +4,7 @@ zeroAOS is an experimental, community-driven operating system project currently 
 
 zeroAOS（零度系统） 是一个处于实验阶段（V0.0.1）的开源操作系统项目。我们从最底层的引导层代码（Bootloader）开始构建，致力于打造一个极简、透明的系统内核。在正式版发布之前，我们向所有开发者开放，欢迎任何人提出建议并参与代码的修改与迭代，共同见证从零到一的突破。
 
-> **项目阶段**：整体处于 **V0.0.1**（早期）；引导层与内核已推进到 **v0.28**。
+> **项目阶段**：整体处于 **V0.0.1**（早期）；引导层与内核已推进到 **v0.29**。
 > 每一版的源码、上游原始压缩包、测试结果和原始串口日志都留档在 [`versions/`](versions/)。
 >
 > **Wiki**：每个子系统的实现详解、测试方法与路线图 → <https://github.com/Holmes-2011/zeroAOS/wiki>
@@ -16,7 +16,7 @@ zeroAOS（零度系统） 是一个处于实验阶段（V0.0.1）的开源操作
 一个从零写的 32 位 x86 裸机项目：**512 字节引导扇区 + 用 C 写的内核**，
 带串口调试输出、IDT 异常处理、PIC 重映射、PIT 时钟中断、PS/2 键盘输入、屏幕文字输出、内核命令行，内存管理（物理页分配、分页、内核堆）、浮点 / SSE2 和数学函数、ATA 硬盘驱动，以及感知层（计数器、采样、事件日志）。
 
-**当前版本：v0.28（AOS 双层 Agent：顶层 Agent 服务层 + OS Agent = 操作系统本身；macOS 风格窗口：交通灯 / 标题居中 / 4×4 超采样 AA 圆角；基础应用 2 → 4：Terminal / Settings / Preview / Player；持久化 v2：4 个图标坐标；渲染优化：3MB 壁纸缓存 / 32 位字行拷贝 / 4×4 超采样 AA，窗口圆角 AA 本版新增）**
+**当前版本：v0.29（virtio-gpu 2D 显示后端：guest 后台缓冲 attach 成 GPU 资源，TRANSFER_TO_HOST_2D + RESOURCE_FLUSH 扫描输出，实现 legacy + modern virtio-pci 两条路径（modern 已在本机 QEMU / UTM 实测），根治 UTM 里 virtio-vga 的花屏；没有 virtio-gpu 时回退 VBE LFB；绘制仍是 CPU 逐像素，2D only）**
 
 长期方向：把项目自己训练的模型和 Agent 整个放进 zeroAOS 本机运行。设计与路线图见 [`docs/agent-design.md`](docs/agent-design.md)。
 每一版的源码、上游原始压缩包、测试结果和原始串口日志都留档在 [`versions/`](versions/)。
@@ -58,6 +58,7 @@ zeroAOS（零度系统） 是一个处于实验阶段（V0.0.1）的开源操作
 | **v0.26：持久化（ATA 写 + 配置扇区）** | 本地新增：`persist.c` / `persist.h`（启动盘 `ata0` 的 **LBA 1000** 保留扇区，8B magic `"zeroAOS1"` + 版本 + checksum + 12 个设置值 + 2 个图标坐标，共 512 B）；`ata.c` 加 PIO 写（`WRITE SECTORS` `0x30` / 扩展 `0x34` + `FLUSH CACHE` `0xE7`）；`blockdev.c` / `.h` 加 `write` 函数指针、`blockdev_write()` / `blockdev_writable()`；`settings.c` 加 `settings_restore()`（恢复不记事件、不触发保存），`settings_set()` / `settings_reset()` 和 `wm.c` 拖完图标后自动落盘；没有可写启动盘 / 校验不通过时静默退回内存模式 |
 | **v0.27：桌面观感 v2** | 本地优化：`wm.c` 壁纸缓存（背景的渐变 / 96px 网格 / 右上柔光开机算一次，存进 3MB 缓冲，之后每帧只做 blit）；桌面图标 4×4 超采样抗锯齿 + 鼠标悬停反馈；`gfx.c` 行 / 精灵拷贝从 `memcpy` 改 32 位字循环；其余（设置 / 应用模型 / 持久化）同 v0.26 |
 | **v0.28：AOS 双层 Agent + macOS 观感 + 4 个基础应用** | 本地新增：`agent_service.c` / `.h`（顶层 Agent 服务层：应用登记 + `agent_request()` 统一入口 → `tools_invoke()`）、`os_agent.c` / `.h`（OS Agent：`report` / `optimize` / `policy` + `os_agent_tick()` 每秒决策）、`speaker.c` / `.h`（PIT 通道 2 扬声器）；`wm.c` 窗口加 macOS 交通灯（红关 / 黄最小化 / 绿最大化）、标题居中、窗口圆角改 **4×4 超采样 AA**，桌面应用 **2 → 4**（新增 Preview：3 张程序化图片、Player：3 首 PC 扬声器旋律）；`persist.c` 扇区版本 1 → 2、图标坐标 2 → 4；沿用 v0.27 的 3MB 壁纸缓存与 `gfx.c` 32 位字行拷贝；新命令 `agent` / `aos`、新工具 `os_agent`（工具 14 → 15） |
+| **v0.29：virtio-gpu 2D 显示后端** | 本地新增：`virtio_gpu.c` / `.h`（virtio-gpu 2D 驱动：**legacy + modern virtio-pci** 两条路径；`GET_DISPLAY_INFO` / `RESOURCE_CREATE_2D`（`B8G8R8X8_UNORM`）/ `RESOURCE_ATTACH_BACKING`（每页 4KB）/ `SET_SCANOUT` / `TRANSFER_TO_HOST_2D` / `RESOURCE_FLUSH`）；`gfx.c` 的 `gfx_gpu_start()` 把双缓冲后台缓冲 attach 成 GPU 资源，`gfx_present()` / `gfx_present_all()` 改走 `virtio_gpu_flush()`，`gfx_front_pixel()` / `gfx_front_fill()` 在 GPU 模式下写后台缓冲，另加 `gfx_front_flush()`；`wm.c` 进桌面时调用 `gfx_gpu_start()`；没有 virtio-gpu 时回退 VBE LFB；新增 `test-gpu.sh`（4 项） |
 | **版本档案 / 测试脚本 / 测试记录** | 本地整理 |
 
 ## 作者与协作者
@@ -71,13 +72,13 @@ zeroAOS（零度系统） 是一个处于实验阶段（V0.0.1）的开源操作
 
 ---
 
-## 架构分层（v0.28）
+## 架构分层（v0.28 起）
 
-zeroAOS 的分层是 **用户 → 顶层 Agent → 应用程序 → OS Agent（操作系统本身）→ 硬件**：
+zeroAOS 的分层顺序是 **用户 → 应用程序 → 操作系统 → 硬件**，两个 Agent 在左侧接入：
 
-- **顶层 Agent** 是「人」的入口：理解用户意图、做规划，把「调度硬件 / 进一步优化」的指令下给系统
+- **顶层 Agent** 是「人」的入口：接在「用户 ↔ 应用程序」之间，理解用户意图、做规划，把指令下给系统
 - **应用程序**（Terminal / Settings / 以后的 Files）是能力与界面，人和 Agent 都可以用
-- **OS Agent 就是操作系统本身**（`os_agent.c`）：调度 CPU / 内存 / IO、管理驱动、汇报硬件、执行资源优化判断
+- **第二层 Agent 就是操作系统本身（OS Agent，`os_agent.c`）**：接在「应用程序 ↔ 操作系统」之间，调度 CPU / 内存 / IO、管理驱动、汇报硬件、执行资源优化判断
 - 所有上层改系统的动作都必须经过工具层 `tools_invoke()`（权限 / 确认框 / 审计统一），两层 Agent 都不例外
 
 详细的「两层 Agent」分工、代码映射和实现状态见 [`docs/aos-architecture.md`](docs/aos-architecture.md)；
@@ -94,11 +95,12 @@ release-notes/           每个版本的 Release 说明文字
 docs/                    设计文档（AOS 分层见 aos-architecture.md；Agent 设计与路线图、桥接协议、持久化设计等）
 docs/papers/             论文：zeroAOS-AOS-论文.md + .docx + 4 张插图（架构 / 工具流 / 桌面 / 应用）
 versions/                版本档案：每一版的源码 + 上游原包 + 测试结果 + 串口日志
-├── v0.27-desktop/            ← 上一版：桌面观感 v2（壁纸缓存 + 图标悬停）
-└── v0.28-macos/              ← 当前版本，要编译就进这个目录
+├── v0.27-desktop/            ← 桌面观感 v2（壁纸缓存 + 图标悬停）
+├── v0.28-macos/              ← 上一版：AOS 双层 Agent + macOS 观感 + 4 个基础应用
+└── v0.29-gpu/                ← 当前版本，要编译就进这个目录
 ```
 
-**当前版本的源码在 `versions/v0.28-macos/`**，里面这些文件：
+**当前版本的源码在 `versions/v0.29-gpu/`**，里面这些文件：
 
 ```
 boot.asm        16 位汇编：BIOS 入口 -> LBA 读盘 -> 要 E820 内存地图 -> 开 A20 -> 保护模式 -> 把内核复制到 1MB
@@ -153,13 +155,14 @@ sched_asm.asm   switch_to：保存 / 恢复内核栈和 callee-saved 寄存器�
 usermode.c / .h 用户页、int 0x80 系统调用、ring 3 故障恢复、run 的实现（v0.16）
 usermode_asm.asm user_enter / gdt_flush（v0.16；v0.17 起任务结束走 sched_exit）
 userprog.asm / userfault.asm / userloop.asm 内嵌的 ring 3 演示程序 / 故意缺页 / 后台 tick 循环（v0.16~v0.17）
-gfx.c / .h      VBE 帧缓冲：LFB 映射、8×16 文字、矩形 / 圆 / 渐变（v0.18）；v0.25 加 gfx_get_draw_pixel() 读当前绘制目标（桌面时是后台缓冲）；v0.27 行 / 精灵拷贝改 32 位字循环（TCG 下比 rep movsb 快）
+gfx.c / .h      VBE 帧缓冲：LFB 映射、8×16 文字、矩形 / 圆 / 渐变（v0.18）；v0.25 加 gfx_get_draw_pixel() 读当前绘制目标（桌面时是后台缓冲）；v0.27 行 / 精灵拷贝改 32 位字循环（TCG 下比 rep movsb 快）；v0.29 加 virtio-gpu 后端（后台缓冲 attach 成 GPU 资源 + 脏区 TRANSFER / FLUSH，没有 virtio-gpu 时回退 VBE LFB）
 check_ppm.py    测试用：读 QEMU screendump 的 PPM，逐像素校验（v0.18）
 count_pixels.py 测试用：统计一张截图里某个颜色范围内的像素个数（v0.25 起，纯标准库）
 mouse.c / .h    PS/2 鼠标：aux 通道、IRQ12、3 字节包（v0.19）
 pci.c / .h      PCI 配置空间、按 class 找控制器（v0.20）
 usb.c / .h      UHCI + USB 枚举 + HID 平板绝对坐标（v0.20）
-wm.c / .h       桌面与应用窗口：桌面图标、指针、拖动、焦点、应用开 / 关（v0.19；v0.25 加 Settings，v0.25 桌面应用化，v0.25 观感重做 + 图标拖动；v0.25.1 设置 app 键盘导航 + 时钟 24h / 时区；v0.26 图标位置开机从启动盘恢复、拖完落盘；v0.27 壁纸缓存 + 图标悬停；v0.28 应用 2 → 4（Terminal / Settings / Preview / Player）、macOS 交通灯 + 标题居中 + 4×4 超采样 AA 圆角、窗口最小化 / 最大化、PC 扬声器播放器 + 进度条）
+virtio_gpu.c / .h virtio-gpu 2D 显示后端：legacy + modern virtio-pci，后台缓冲 attach 成 GPU 资源，TRANSFER_TO_HOST_2D + RESOURCE_FLUSH 扫描输出（v0.29）
+wm.c / .h       桌面与应用窗口：桌面图标、指针、拖动、焦点、应用开 / 关（v0.19；v0.25 加 Settings，v0.25 桌面应用化，v0.25 观感重做 + 图标拖动；v0.25.1 设置 app 键盘导航 + 时钟 24h / 时区；v0.26 图标位置开机从启动盘恢复、拖完落盘；v0.27 壁纸缓存 + 图标悬停；v0.28 应用 2 → 4（Terminal / Settings / Preview / Player）、macOS 交通灯 + 标题居中 + 4×4 超采样 AA 圆角、窗口最小化 / 最大化、PC 扬声器播放器 + 进度条；v0.29 进桌面时调用 gfx_gpu_start() 把后台缓冲交给 virtio-gpu 扫描输出）
 userbin.asm     用 incbin 把两个用户程序嵌进内核（v0.16）
 Makefile        拼出可启动镜像 build/os-image.bin（KERNEL_SECTORS=384，内核上限 192 KB）
 test-boot.sh    自动化引导测试（macOS / Linux 双平台可用；v0.25 兼容 UTM 装在 ~/Applications）
@@ -167,6 +170,7 @@ test-gui.sh     桌面 / 应用窗口的端到端测试（图标 → 启动 Term
 test-settings.sh 设置 app 端到端测试（四页签切换 / 改值 / 控件开关 / reset / 长按拖动图标，真机像素 + 串口核对；v0.25；v0.25.1 加键盘导航：方向键切页 / 选行、回车切值、ESC 关窗；v0.28 核对 4 个图标位置）
 test-persist.sh 持久化端到端测试：同一块启动盘重启两次，第一次改设置 + 拖图标，第二次核对设置和图标坐标都读回来了（v0.26；v0.28 核对 4 个图标坐标）
 test-apps.sh    基础应用端到端测试：Preview（点图标后窗口出现 + 日落画面像素）/ Player（空格开始播放 + 窗口出现），单独一台 QEMU（v0.28）
+test-gpu.sh     virtio-gpu 端到端测试：`-vga none -device virtio-vga` 启动，核对 modern PCI 初始化 / host display / 图标像素 / Exit 像素，共 4 项（v0.29）
 ```
 
 引导层两个汇编文件（`boot.asm` + `entry.asm`）去掉注释后合计 277 行，只做"把 CPU 从 16 位
@@ -209,7 +213,7 @@ sudo apt-get install nasm clang lld qemu-system-x86 python3
 ## 编译 + 运行
 
 ```bash
-cd zeroAOS/versions/v0.28-macos
+cd zeroAOS/versions/v0.29-gpu
 make                 # 生成 build/os-image.bin（默认从命令行启动）
 make AUTO_DESKTOP=1  # 生成开机直接进桌面的镜像
 make run    # 用 QEMU 启动它
@@ -219,7 +223,7 @@ make run    # 用 QEMU 启动它
 直接开机，不做开机动画/logo 这些"杂七杂八"的东西，启动日志也只走串口：
 
 ```
-zeroAOS v0.28
+zeroAOS v0.29
 Type 'help' for a list of commands.
 
 zeroAOS> _
@@ -263,31 +267,31 @@ zeroAOS> _
 | `jobs` | 列出后台任务和状态 |
 | `kill <id>` | 杀掉一个后台任务 |
 | `shutdown` | 关机：写 ACPI PM1a_CNT 让宿主机断电；真机关不掉时退化成停机 |
-| `version` | 内核版本（v0.28） |
+| `version` | 内核版本（v0.29） |
 
 屏幕上的所有内容也会同步写到串口，`make run` 的终端里能看到一模一样的一份。
 终端里还会先打出**十九行**启动日志：
 
 ```
-zeroAOS kernel v0.28: entered protected mode, kmain() started
-zeroAOS kernel v0.28: IDT installed, CPU exceptions now caught
-zeroAOS kernel v0.28: PIT at 100 Hz, IRQ0 enabled
-zeroAOS kernel v0.28: PS/2 keyboard on IRQ1 enabled
-zeroAOS kernel v0.28: PS/2 mouse on IRQ12 enabled
-zeroAOS kernel v0.28: FPU + SSE2 enabled
-zeroAOS kernel v0.28: clock source: TSC
-zeroAOS kernel v0.28: physical memory manager ready
-zeroAOS kernel v0.28: paging: higher-half kernel at 0xC0100000, low 3GB unmapped
-zeroAOS kernel v0.28: graphics: 1024x768x32 via VBE
-zeroAOS kernel v0.28: user mode: ring 3 segments + TSS ready
-zeroAOS kernel v0.28: kernel heap ready at 0xF0000000
-zeroAOS kernel v0.28: telemetry sampling every 100 ms
-zeroAOS kernel v0.28: ATA disks found: 1
-zeroAOS kernel v0.28: shell ready on screen and COM1
-zeroAOS kernel v0.28: persist: no saved state (first boot)
-zeroAOS kernel v0.28: settings ready (12 keys, loaded from disk if present)
-zeroAOS kernel v0.28: agent bridge listening on COM1 (protocol v1)
-zeroAOS kernel v0.28: tool layer ready, developer mode off
+zeroAOS kernel v0.29: entered protected mode, kmain() started
+zeroAOS kernel v0.29: IDT installed, CPU exceptions now caught
+zeroAOS kernel v0.29: PIT at 100 Hz, IRQ0 enabled
+zeroAOS kernel v0.29: PS/2 keyboard on IRQ1 enabled
+zeroAOS kernel v0.29: PS/2 mouse on IRQ12 enabled
+zeroAOS kernel v0.29: FPU + SSE2 enabled
+zeroAOS kernel v0.29: clock source: TSC
+zeroAOS kernel v0.29: physical memory manager ready
+zeroAOS kernel v0.29: paging: higher-half kernel at 0xC0100000, low 3GB unmapped
+zeroAOS kernel v0.29: graphics: 1024x768x32 via VBE
+zeroAOS kernel v0.29: user mode: ring 3 segments + TSS ready
+zeroAOS kernel v0.29: kernel heap ready at 0xF0000000
+zeroAOS kernel v0.29: telemetry sampling every 100 ms
+zeroAOS kernel v0.29: ATA disks found: 1
+zeroAOS kernel v0.29: shell ready on screen and COM1
+zeroAOS kernel v0.29: persist: no saved state (first boot)
+zeroAOS kernel v0.29: settings ready (12 keys, loaded from disk if present)
+zeroAOS kernel v0.29: agent bridge listening on COM1 (protocol v1)
+zeroAOS kernel v0.29: tool layer ready, developer mode off
 ```
 
 `persist:` 那一行会随启动盘状态变：
@@ -298,6 +302,18 @@ zeroAOS kernel v0.28: tool layer ready, developer mode off
 | 同一块盘第二次开机起，读回成功 | `persist: loaded settings + icon positions from disk` |
 | 没有可写启动盘（例如 `q35` 的 AHCI 盘） | `persist: no writable boot disk, settings stay in RAM` |
 | 读扇区失败 | `persist: cannot read saved state` |
+
+进桌面（`desktop` 命令或 `AUTO_DESKTOP=1` 镜像）时，如果 QEMU 是 `-device virtio-vga` /
+`-device virtio-gpu`，会再用 **virtio-gpu 2D** 接管扫描输出，串口多出三行：
+
+```
+gpu: host display 1280x800
+gpu: modern queue size 64
+gpu: virtio-gpu 2D ready (modern PCI) 1024x768
+```
+
+没有 virtio-gpu（例如普通 `-vga std`）时不打印这三行，显示继续走 VBE LFB，行为与 v0.28 一致。
+`test-gpu.sh` 就是按这三行里的关键字 + 截图像素做的断言。
 
 判断方法：
 
@@ -430,7 +446,7 @@ system halted.
 - **v0.27** — 桌面观感 v2：`wm.c` 加壁纸缓存——背景的渐变 / 96px 网格 / 右上柔光开机算一次，
   存进 **3 MB** 缓冲，之后每帧只做 blit；桌面图标 4×4 超采样抗锯齿 + 鼠标悬停反馈；
   `gfx.c` 行 / 精灵拷贝从 `memcpy`（`rep movsb`）改成 32 位字循环
-- **v0.28（当前）** — AOS 双层 Agent + macOS 观感 + 4 个基础应用：
+- **v0.28** — AOS 双层 Agent + macOS 观感 + 4 个基础应用：
   架构上把系统分成「顶层 Agent（意图 / 规划）→ 应用程序 → OS Agent（操作系统本身）」——
   新增 `agent_service.c` / `.h`（应用登记 + `agent_request()` 统一入口 → `tools_invoke()`）、
   `os_agent.c` / `.h`（`report` / `optimize` / `policy` + `os_agent_tick()` 每秒资源观察、
@@ -440,6 +456,16 @@ system halted.
   （3 首内置旋律，空格播放 / 暂停、切歌、进度条）；持久化扇区升到版本 2，图标坐标 2 → 4；
   沿用 v0.27 的 3 MB 壁纸缓存与 32 位字行拷贝（整屏重绘约 150ms → 86ms，TCG）；
   新命令 `agent` / `aos`、新工具 `os_agent`（工具 14 → 15）；版本串统一 v0.28
+- **v0.29（当前）** — virtio-gpu 2D 显示后端：根治 UTM 里 virtio-vga 的花屏：
+  新增 `virtio_gpu.c` / `.h`——支持 **legacy + modern virtio-pci** 两条路径
+  （modern 走 capability 列表的 common / notify / device 区域、ack `VIRTIO_F_VERSION_1`、
+  `queue_desc` / `queue_driver` / `queue_device` + `queue_enable`、按
+  `queue_notify_off × notify_off_multiplier` 通知）；
+  `gfx.c` 的 `gfx_gpu_start()` 把双缓冲**后台缓冲 attach 成 GPU 资源**，
+  脏区用 `TRANSFER_TO_HOST_2D` + `RESOURCE_FLUSH` 扫描输出，`gfx_present()` /
+  `gfx_present_all()` 在 GPU 模式下不再 CPU 拷前台；
+  **没有 virtio-gpu 时回退 VBE LFB**，行为与 v0.28 一致；绘制仍是 CPU 逐像素（2D only，无 virgl / 3D）；
+  新增 `test-gpu.sh`（4 项：modern 初始化 / host display / 图标像素 / Exit 像素）；版本串统一 v0.29
 
 ## 版本档案：`versions/`
 
@@ -484,8 +510,9 @@ versions/
 ├── v0.25-settings/     ← 设置 app（四页签）+ 桌面应用化 + 观感 + 长按拖动快照
 ├── v0.25.1/            ← v0.25.1 快照：内核扩容到 192 KB + 设置键盘导航 + 时钟 24h / 时区
 ├── v0.26-persist/      ← v0.26 快照：持久化（ATA 写 + 启动盘 LBA 1000 配置扇区）
-├── v0.27-desktop/      ← 上一版：桌面观感 v2（壁纸缓存 + 图标悬停）
-├── v0.28-macos/        ← 当前版本：AOS 双层 Agent + macOS 观感 + 4 个基础应用
+├── v0.27-desktop/      ← 桌面观感 v2（壁纸缓存 + 图标悬停）
+├── v0.28-macos/        ← 上一版：AOS 双层 Agent + macOS 观感 + 4 个基础应用
+├── v0.29-gpu/          ← 当前版本：virtio-gpu 2D 显示后端（UTM virtio-vga 花屏根治）
 └── experiments/                  ← 不属于版本线的独立实验（图形模式画圆环）
 ```
 
@@ -561,16 +588,17 @@ q35   成功 15 / 15
 
 | 顺序 | 内容 | 文档 |
 |---|---|---|
-| 下一步 | **v0.29 OS Agent 优化动作真正执行 + 完整文件系统**：把 `os_agent_tick()` 的阈值判断变成真正的内存回收 / 调度配额 / 刷新率策略；同时把持久化的固定扇区扩展成真正的文件系统（块分配、目录、文件读写、崩溃一致性），让审计日志和文件类工具能落盘 | [`docs/aos-architecture.md`](docs/aos-architecture.md) |
+| 下一步 | **v0.30 OS Agent 优化动作真正执行 + 完整文件系统**：把 `os_agent_tick()` 的阈值判断变成真正的内存回收 / 调度配额 / 刷新率策略；同时把持久化的固定扇区扩展成真正的文件系统（块分配、目录、文件读写、崩溃一致性），让审计日志和文件类工具能落盘 | [`docs/aos-architecture.md`](docs/aos-architecture.md) |
+| 已做 | **v0.29 GPU 显示后端（virtio-gpu 2D）**：guest 后台缓冲 attach 成 GPU 资源，TRANSFER_TO_HOST_2D + RESOURCE_FLUSH 扫描输出，UTM 里 virtio-vga 不再花屏；无 GPU 时回退 VBE LFB | [`release-notes/v0.29.md`](release-notes/v0.29.md) |
 | 之后 | **Agent 搬进 zeroAOS（阶段 A）**：协议从串口换成系统调用；模型推理在用户态运行 | [`docs/agent-bridge-protocol.md`](docs/agent-bridge-protocol.md) |
-| 之后 | **GPU 显示后端（virtio-gpu）**：guest 不再用 CPU 逐像素画整屏 | [`docs/aos-architecture.md`](docs/aos-architecture.md) |
 | 之后 | **64 位（长模式）**：更大地址空间，支持 3B 以上的模型 | 同上 |
 
 短期还可以做的小事：
 
+- GPU / 显示继续补：v0.29 只做 2D（绘制还是 CPU 逐像素），现代 virtio-gpu 的增量刷新（光标 / 窗口拖动）还要统一到同一条 flush 通道；legacy 路径没有实测设备可测
 - 持久化继续补：现在只有"12 个设置 + 4 个图标坐标"一个扇区，审计日志落盘要和文件系统一起做；写盘还没有原子性 / 双份备份
 - 桌面继续补：应用有四个、但没有开始菜单 / 应用列表；图标能拖动但不能重命名 / 自动排布，窗口还差缩放
-- 圆角 / 阴影 / 柔光都是 CPU 逐像素整数 alpha 混合画的；v0.27 起已有 3 MB 壁纸缓存 + 32 位字行拷贝，v0.28 又把窗口圆角改成 4×4 超采样，整屏重绘仍约 86ms（TCG），还能再找更省的画法
+- 圆角 / 阴影 / 柔光都是 CPU 逐像素整数 alpha 混合画的；v0.27 起已有 3 MB 壁纸缓存 + 32 位字行拷贝，v0.28 又把窗口圆角改成 4×4 超采样；v0.29 换了显示后端（绘制本身没变），整屏重绘仍约 86ms（TCG），还能再找更省的画法
 - 设置窗口的键盘导航只覆盖设置 app，还没有全桌面统一的 Tab / 焦点模型（其他窗口仍只认鼠标）
 - 背景主题只管桌面背景、终端颜色只管文字，还不是完整的主题系统
 - 把 CI 里的 QEMU / clang 版本固定下来，避免上游升级导致测试结果漂移
