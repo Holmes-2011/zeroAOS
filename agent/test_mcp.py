@@ -3,12 +3,12 @@
 按 MCP 2024-11-05 的 stdio 传输发 JSON-RPC，断言 initialize / tools/list / tools/call。
 
 用法：
-    python3 agent/test_mcp.py                        # 默认镜像 versions/v0.26-persist/build/os-image.bin
+    python3 agent/test_mcp.py                        # 默认镜像 versions/v0.28-macos/build/os-image.bin
     python3 agent/test_mcp.py /path/to/os-image.bin  # 指定镜像
     IMAGE=/path/to/os-image.bin python3 agent/test_mcp.py
 
 环境变量：
-    IMAGE      镜像路径（命令行参数优先，其次 $IMAGE，最后默认 v0.26-persist 镜像）
+    IMAGE      镜像路径（命令行参数优先，其次 $IMAGE，最后默认 v0.28-macos 镜像）
     QEMU       QEMU 可执行文件
     QEMU_BIOS  QEMU 的 -L 固件目录（存在才加 -L）
 
@@ -29,7 +29,7 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 QEMU = os.environ.get(
     "QEMU", os.path.expanduser("~/Documents/Harness WorkSpace/c-dev-apps/toolchain/qemu-i386"))
 QEMU_BIOS = os.environ.get("QEMU_BIOS", "/Applications/UTM.app/Contents/Resources/qemu")
-DEFAULT_IMAGE = os.path.join(REPO_ROOT, "versions/v0.26-persist/build/os-image.bin")
+DEFAULT_IMAGE = os.path.join(REPO_ROOT, "versions/v0.28-macos/build/os-image.bin")
 
 PASS = 0
 FAIL = 0
@@ -133,7 +133,7 @@ def _dump_tail(path, lines=20):
 def main(argv=None):
     global FAIL
     argv = list(sys.argv[1:] if argv is None else argv)
-    # 镜像路径：位置参数 / --image PATH / --image=PATH > $IMAGE > 默认 v0.26-persist 镜像
+    # 镜像路径：位置参数 / --image PATH / --image=PATH > $IMAGE > 默认 v0.28-macos 镜像
     image = None
     if argv and argv[0] == "--image" and len(argv) >= 2:
         image = argv[1]
