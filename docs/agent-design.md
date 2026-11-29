@@ -3,7 +3,7 @@
 > v0.28 起，整体分层（用户 / 应用 / **Agent 层** / 系统 / 硬件）见
 > [`aos-architecture.md`](aos-architecture.md)；本文只讲模型、工具、权限这些 Agent 内部设计。
 
-> 状态：**设计草案**（v0.6.1 时撰写，v0.10 时按项目决定改写，v0.12 时调整路线图，v0.25 时补上系统设置 + 桌面应用化 + 观感重做，v0.25.1 时补上内核扩容 + 设置键盘导航 + 时钟 24h / 时区，v0.26 时补上持久化（ATA 写盘 + 设置 / 图标位置落盘），v0.28 时补上 AOS 双层 Agent 骨架（Agent 服务层 + OS Agent）+ macOS 观感 + 4 个基础应用，v0.29 时补上 virtio-gpu 2D 显示后端（UTM 里 virtio-vga 花屏根治），v0.30 时补上内存支持扩张（PMM 管理到 4GB - 1MB，直接映射窗口仍 768MB），v0.31 时补上最小文件系统（flat namespace + 连续块分配）；路线图随版本更新）。
+> 状态：**设计草案**（v0.6.1 时撰写，v0.10 时按项目决定改写，v0.12 时调整路线图，v0.25 时补上系统设置 + 桌面应用化 + 观感重做，v0.25.1 时补上内核扩容 + 设置键盘导航 + 时钟 24h / 时区，v0.26 时补上持久化（ATA 写盘 + 设置 / 图标位置落盘），v0.28 时补上 AOS 双层 Agent 骨架（Agent 服务层 + OS Agent）+ macOS 观感 + 4 个基础应用，v0.29 时补上 virtio-gpu 2D 显示后端（UTM 里 virtio-vga 花屏根治），v0.30 时补上内存支持扩张（PMM 管理到 4GB - 1MB，直接映射窗口仍 768MB），v0.31 时补上最小文件系统（flat namespace + 连续块分配），v0.31.1 时补上文件系统增强（首次格式化 seeding + 5 个文件系统工具 + exec 用户态程序 + App 读文件 + UTM 黑屏修复）；路线图随版本更新）。
 > 本文只定方向和顺序，不含实现代码。这份文档的作用是让每一步都朝这个方向走，
 > 而不是走到一半发现地基不对。
 
@@ -153,12 +153,12 @@ Agent 循环解析出来，交给工具接口；工具接口按权限等级决�
 | 浮点 / SSE + 数学函数 | ✅ v0.10 | 推理全是浮点运算 |
 | 硬盘驱动 | ✅ v0.11（ATA PIO；AHCI / NVMe 以后） | 从磁盘读 GB 级的权重 |
 | 感知层（计数器、采样、事件日志） | ✅ v0.12 | Agent 看得见系统；系统直觉模块的输入 |
-| 工具层（登记、权限、审计、故障注入） | ✅ v0.13 | Agent 能查、能测，但受权限控制 |
+| 工具层（登记、权限、审计、故障注入） | ✅ v0.13（v0.31.1 起共 **20** 个工具，含 5 个文件系统工具 `fs_list` / `fs_read` / `fs_write` / `fs_delete` / `fs_info`） | Agent 能查、能测、能管文件，但受权限控制 |
 | 桥接协议（串口） | ✅ v0.14 | 宿主机上的 Agent 和直觉模型操作 zeroAOS |
 | 高半内核 | ✅ v0.15 | 低 3GB 腾给用户态，给 v0.16 的 ring 3 程序留地方 |
 | 推理引擎 | 宿主机（以后用户态） | 跑模型；**不进内核**（2026-10-18 决定） |
 | 用户态 + 系统调用 | ✅ v0.16 | 把模型和 Agent 移出内核（下一版：任务切换） |
-| 存储 + 文件系统 | ✅ v0.31 起：ATA 写盘 + 启动盘 LBA 400..999 的最小文件系统（flat namespace、32 inode、594 数据块、连续块分配）；LBA 1000 仍是设置 / 图标坐标的配置扇区。**审计日志仍未落盘、文件系统还没有子目录 / 权限 / 崩溃一致性** | 审计日志落盘、文件类工具 |
+| 存储 + 文件系统 | ✅ v0.31 起：ATA 写盘 + 启动盘 LBA 400..999 的最小文件系统（flat namespace、32 inode、594 数据块、连续块分配）；v0.31.1 起首次格式化自动 seeding（`hello.bin` / `demo.img` / `song.txt`），工具层有 5 个文件系统工具，`exec` 能从文件系统进 ring 3，桌面 Preview / Player 会读文件；LBA 1000 仍是设置 / 图标坐标的配置扇区。**审计日志仍未落盘、文件系统还没有子目录 / 权限 / 崩溃一致性** | 审计日志落盘、文件类工具、用户态程序加载 |
 | 64 位（长模式） | ❌ | 3B 以上的模型、更多内存 |
 
 ## 五、路线图
@@ -196,6 +196,7 @@ Agent 循环解析出来，交给工具接口；工具接口按权限等级决�
 | **GPU 显示后端 virtio-gpu 2D** | **v0.29** ✅ | 新增 `virtio_gpu.c` / `.h`：**legacy + modern virtio-pci** 两条路径；guest 后台缓冲 attach 成 GPU 资源（`RESOURCE_CREATE_2D` + `RESOURCE_ATTACH_BACKING`），脏区用 `TRANSFER_TO_HOST_2D` + `RESOURCE_FLUSH` 扫描输出；`gfx_gpu_start()` / `gfx_present()` 接进显示路径，没有 virtio-gpu 时回退 VBE LFB；绘制仍是 CPU 逐像素（2D only，无 virgl / 3D）；新增 `test-gpu.sh`（4 项）；见 [`release-notes/v0.29.md`](../release-notes/v0.29.md) | 桌面画面经 GPU 资源扫描输出，**UTM 里 virtio-vga 的花屏根治**；显示后端接口从此有了真实实现，为以后「显示 / 刷新率」类优化动作铺路 |
 | **内存支持扩到 4GB - 1MB** | **v0.30** ✅ | `pmm.h` 的 `PHYS_LIMIT` 768MB → **4GB - 1MB**（32 位非 PAE 页表上限），新增 `PHYS_WINDOW`（直接映射窗口仍 768MB）与低地址分配器 `pmm_alloc_low_page()`；`pmm.c` 位图按 4GB 规模准备（最大约 128KB），`pmm_alloc_page()` 可返回 768MB 以上的页；`paging.c` 直接映射只到 `min(pmm_max_addr, 768MB)`，页表改用低地址页；`memtest.c` / `demand.c` 改用低地址页；`heap.c` / `gfx.c` 走 `paging_map()`，可用 768MB 以上的物理页；`mem` 显示真正统计到的可用页数（32MB≈7.8k、1GB≈26 万、q35 4GB≈52 万）；见 [`release-notes/v0.30.md`](../release-notes/v0.30.md) | **模型权重 / KV 缓存可用的物理内存上限从 768MB 抬到接近 4GB**（1B ~ 3B 模型的内存前提更充分）；超过 4GB 仍需 PAE / 64 位 |
 | **最小文件系统** | **v0.31** ✅ | 新增 `fs.c` / `.h`（flat namespace + 连续块分配）：启动盘 **LBA 400 起 600 扇区**——超级块（magic `"zeroAOSf"` + version + 布局参数 + checksum）、32 个 inode × 64 字节、数据块位图、594 个数据块 × 512B ≈ 297KB；API `fs_init` / `fs_format` / `fs_list` / `fs_create` / `fs_write_file` / `fs_read_file` / `fs_delete` / `fs_exists` / `fs_info`；`fscmd.c` 注册 `ls` / `cat` / `write` / `rm` / `mkfs` / `fsinfo`；超级块无效时自动格式化，启动日志打印 `fs ready (600 sectors, 32 inodes)`；没有子目录 / 权限 / 时间戳 / journal / fsck；见 [`release-notes/v0.31.md`](../release-notes/v0.31.md) | **Agent 的配置类状态之外，第一次有了「文件」可放**：以后审计日志、工具输出、模型的持久化缓存都能落到文件系统上；下一步是把审计日志接进来，并让用户态程序从文件系统加载 |
+| **文件系统增强 + exec + App 读文件** | **v0.31.1** ✅ | `fs.c` 的 `fs_seed_demo()`：首次格式化后自动写入 `hello.bin`（534B，ring 3 flat binary）/ `demo.img`（9220B：4B 头 u16 宽 64、高 48 + 64×48 RGB 日落图）/ `song.txt`（63B，8 行 `freq dur`），已存在 `hello.bin` 则跳过，`mkfs` 后重新 seeding；`builtin_tools.c` 加 5 个文件系统工具（`fs_list` / `fs_read` 只读、`fs_write` 可撤销、`fs_delete` 破坏性、`fs_info` 只读），**工具 15 → 20**；`shell.c` 加 `exec <file>`：从文件系统读 flat binary → `sched_spawn()` 进 ring 3 后台执行；`wm.c` 加 `load_app_files()`：Preview 第 1 张图 / Player 第 1 首曲优先用 `demo.img` / `song.txt`；`gfx.c` 在 GPU 模式同时镜像到 VBE LFB（修 UTM virtio-vga 黑屏）；见 [`release-notes/v0.31.1.md`](../release-notes/v0.31.1.md) | **Agent 可用的文件系统从「能存」到「能用工具读写、能执行文件、App 能显示内容」**；下一步是把审计日志落盘、并补用户态进程管理 |
 | Agent 搬进 zeroAOS（阶段 A） | 之后 | 协议从串口换成系统调用；模型推理（积木式引擎）在用户态运行 | 不再依赖宿主机 |
 | 64 位 | 之后 | 长模式、更大地址空间 | 3B 以上的模型 |
 

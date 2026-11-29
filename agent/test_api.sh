@@ -2,13 +2,13 @@
 # zeroAOS 管理 API 端到端测试：起 QEMU（串口 TCP）+ agent.server（HTTP），用 curl 断言各端点。
 #
 # 用法：
-#   ./agent/test_api.sh                         # 默认镜像 versions/v0.31-fs/build/os-image.bin
+#   ./agent/test_api.sh                         # 默认镜像 versions/v0.31.1/build/os-image.bin
 #   ./agent/test_api.sh /path/to/os-image.bin   # 指定镜像（$1）
 #   ./agent/test_api.sh --image /path/to/os-image.bin
 #   IMAGE=/path/to/os-image.bin ./agent/test_api.sh
 #
 # 环境变量：
-#   IMAGE        镜像路径（$1 优先，其次 $IMAGE，最后默认 v0.31-fs 镜像）
+#   IMAGE        镜像路径（$1 优先，其次 $IMAGE，最后默认 v0.31.1 镜像）
 #   QEMU         QEMU 可执行文件
 #   QEMU_BIOS    QEMU 的 -L 固件目录（存在才加 -L）
 #   SERIAL_PORT  串口 TCP 端口（默认 5621；被占用时自动换一个空闲端口）
@@ -27,14 +27,14 @@ if [ ! -d /Applications/UTM.app/Contents/Frameworks ] && [ -d "$HOME/Application
 fi
 QEMU="${QEMU:-$HOME/Documents/Harness WorkSpace/c-dev-apps/toolchain/qemu-i386}"
 QEMU_BIOS="${QEMU_BIOS:-/Applications/UTM.app/Contents/Resources/qemu}"
-# 镜像路径：$1（也接受 --image PATH / --image=PATH）> $IMAGE > 默认 v0.31-fs 镜像
+# 镜像路径：$1（也接受 --image PATH / --image=PATH）> $IMAGE > 默认 v0.31.1 镜像
 case "${1:-}" in
     --image)    IMAGE_ARG="${2:-}" ;;
     --image=*)  IMAGE_ARG="${1#--image=}" ;;
     "")         IMAGE_ARG="" ;;
     *)          IMAGE_ARG="$1" ;;
 esac
-IMAGE="${IMAGE_ARG:-${IMAGE:-$REPO_ROOT/versions/v0.31-fs/build/os-image.bin}}"
+IMAGE="${IMAGE_ARG:-${IMAGE:-$REPO_ROOT/versions/v0.31.1/build/os-image.bin}}"
 API_TOKEN="${API_TOKEN-test-token}"
 
 if [ ! -f "$IMAGE" ]; then
