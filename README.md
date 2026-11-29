@@ -4,7 +4,7 @@ zeroAOS is an experimental, community-driven operating system project currently 
 
 zeroAOS（零度系统） 是一个处于实验阶段（V0.0.1）的半开源操作系统项目。我们从最底层的引导层代码（Bootloader）开始构建，致力于打造一个极简、透明的系统内核。在正式版发布之前，我们向所有开发者开放，欢迎任何人提出建议并参与代码的修改与迭代，共同见证从零到一的突破。
 
-> **项目阶段**：整体处于 **V0.0.1**（早期）；引导层与内核已推进到 **v0.29**。
+> **项目阶段**：整体处于 **V0.0.1**（早期）；引导层与内核已推进到 **v0.30**。
 > 每一版的源码、上游原始压缩包、测试结果和原始串口日志都留档在 [`versions/`](versions/)。
 >
 > **Wiki**：每个子系统的实现详解、测试方法与路线图 → <https://github.com/Holmes-2011/zeroAOS/wiki>
@@ -16,7 +16,7 @@ zeroAOS（零度系统） 是一个处于实验阶段（V0.0.1）的半开源操
 一个从零写的 32 位 x86 裸机项目：**512 字节引导扇区 + 用 C 写的内核**，
 带串口调试输出、IDT 异常处理、PIC 重映射、PIT 时钟中断、PS/2 键盘输入、屏幕文字输出、内核命令行，内存管理（物理页分配、分页、内核堆）、浮点 / SSE2 和数学函数、ATA 硬盘驱动，以及感知层（计数器、采样、事件日志）。
 
-**当前版本：v0.29（virtio-gpu 2D 显示后端：guest 后台缓冲 attach 成 GPU 资源，TRANSFER_TO_HOST_2D + RESOURCE_FLUSH 扫描输出，实现 legacy + modern virtio-pci 两条路径（modern 已在本机 QEMU / UTM 实测），根治 UTM 里 virtio-vga 的花屏；没有 virtio-gpu 时回退 VBE LFB；绘制仍是 CPU 逐像素，2D only）**
+**当前版本：v0.30（内存支持从 768MB 扩到 4GB - 1MB（32 位非 PAE 页表上限）：PMM 位图覆盖 4GB、`pmm_alloc_page()` 可以拿到 768MB 以上的物理页；直接映射窗口仍是 768MB，新增低地址页分配器 `pmm_alloc_low_page()` 专供页表 / `memtest` / 按需分页这些要用 `P2V()` 的调用者；`paging.c` 的直接映射封顶 768MB；内核启动日志新增 memory 行，`mem` 命令显示真正统计到的可用页数（32MB≈7.8k 页、1GB≈26 万页、q35 4GB≈52 万页））**
 
 长期方向：把项目自己训练的模型和 Agent 整个放进 zeroAOS 本机运行。设计与路线图见 [`docs/agent-design.md`](docs/agent-design.md)。
 每一版的源码、上游原始压缩包、测试结果和原始串口日志都留档在 [`versions/`](versions/)。
@@ -59,6 +59,7 @@ zeroAOS（零度系统） 是一个处于实验阶段（V0.0.1）的半开源操
 | **v0.27：桌面观感 v2** | 本地优化：`wm.c` 壁纸缓存（背景的渐变 / 96px 网格 / 右上柔光开机算一次，存进 3MB 缓冲，之后每帧只做 blit）；桌面图标 4×4 超采样抗锯齿 + 鼠标悬停反馈；`gfx.c` 行 / 精灵拷贝从 `memcpy` 改 32 位字循环；其余（设置 / 应用模型 / 持久化）同 v0.26 |
 | **v0.28：AOS 双层 Agent + macOS 观感 + 4 个基础应用** | 本地新增：`agent_service.c` / `.h`（顶层 Agent 服务层：应用登记 + `agent_request()` 统一入口 → `tools_invoke()`）、`os_agent.c` / `.h`（OS Agent：`report` / `optimize` / `policy` + `os_agent_tick()` 每秒决策）、`speaker.c` / `.h`（PIT 通道 2 扬声器）；`wm.c` 窗口加 macOS 交通灯（红关 / 黄最小化 / 绿最大化）、标题居中、窗口圆角改 **4×4 超采样 AA**，桌面应用 **2 → 4**（新增 Preview：3 张程序化图片、Player：3 首 PC 扬声器旋律）；`persist.c` 扇区版本 1 → 2、图标坐标 2 → 4；沿用 v0.27 的 3MB 壁纸缓存与 `gfx.c` 32 位字行拷贝；新命令 `agent` / `aos`、新工具 `os_agent`（工具 14 → 15） |
 | **v0.29：virtio-gpu 2D 显示后端** | 本地新增：`virtio_gpu.c` / `.h`（virtio-gpu 2D 驱动：**legacy + modern virtio-pci** 两条路径；`GET_DISPLAY_INFO` / `RESOURCE_CREATE_2D`（`B8G8R8X8_UNORM`）/ `RESOURCE_ATTACH_BACKING`（每页 4KB）/ `SET_SCANOUT` / `TRANSFER_TO_HOST_2D` / `RESOURCE_FLUSH`）；`gfx.c` 的 `gfx_gpu_start()` 把双缓冲后台缓冲 attach 成 GPU 资源，`gfx_present()` / `gfx_present_all()` 改走 `virtio_gpu_flush()`，`gfx_front_pixel()` / `gfx_front_fill()` 在 GPU 模式下写后台缓冲，另加 `gfx_front_flush()`；`wm.c` 进桌面时调用 `gfx_gpu_start()`；没有 virtio-gpu 时回退 VBE LFB；新增 `test-gpu.sh`（4 项） |
+| **v0.30：内存支持扩到 4GB - 1MB** | 本地优化：`pmm.h` 的 `PHYS_LIMIT` `0x30000000`（768MB）→ `0xFFF00000`（4GB - 1MB，32 位非 PAE 页表的物理地址上限），新增 `PHYS_WINDOW`（直接映射窗口，仍是 768MB）与低地址分配器 `pmm_alloc_low_page()` / `pmm_low_pages()`；`pmm.c` 的 E820 裁剪与 `max_addr` 上限抬到 4GB - 1MB，位图按 4GB 规模准备（最大约 128KB），`pmm_alloc_page()` 从整张位图分配（可能返回 768MB 以上的页）；`paging.c` 的直接映射只映射到 `min(pmm_max_addr, 768MB)`，页目录 / 页表改用 `pmm_alloc_low_page()`；`memtest.c` / `demand.c`（要用 `P2V()` 直接访问）改用低地址页；`heap.c` 堆扩张、`gfx.c` 后台 / 合成缓冲仍走 `paging_map()`，因此可以用 768MB 以上的物理页；启动日志新增 `memory: PMM supports up to 4GB - 1MB, direct map window 768MB`；`test-boot.sh` 的 E820 对账上限改到 4GB - 1MB |
 | **版本档案 / 测试脚本 / 测试记录** | 本地整理 |
 
 ## 作者与协作者
@@ -95,12 +96,12 @@ release-notes/           每个版本的 Release 说明文字
 docs/                    设计文档（AOS 分层见 aos-architecture.md；Agent 设计与路线图、桥接协议、持久化设计等）
 docs/papers/             论文：zeroAOS-AOS-论文.md + .docx + 4 张插图（架构 / 工具流 / 桌面 / 应用）
 versions/                版本档案：每一版的源码 + 上游原包 + 测试结果 + 串口日志
-├── v0.27-desktop/            ← 桌面观感 v2（壁纸缓存 + 图标悬停）
-├── v0.28-macos/              ← 上一版：AOS 双层 Agent + macOS 观感 + 4 个基础应用
-└── v0.29-gpu/                ← 当前版本，要编译就进这个目录
+├── v0.28-macos/              ← AOS 双层 Agent + macOS 观感 + 4 个基础应用
+├── v0.29-gpu/                ← 上一版：virtio-gpu 2D 显示后端
+└── v0.30-mem/                ← 当前版本，要编译就进这个目录
 ```
 
-**当前版本的源码在 `versions/v0.29-gpu/`**，里面这些文件：
+**当前版本的源码在 `versions/v0.30-mem/`**，里面这些文件：
 
 ```
 boot.asm        16 位汇编：BIOS 入口 -> LBA 读盘 -> 要 E820 内存地图 -> 开 A20 -> 保护模式 -> 把内核复制到 1MB
@@ -116,12 +117,12 @@ vga.c / vga.h   屏幕文字输出：80×25、16 色、硬件光标、写满自�
 console.c / .h  同一份文字同时写屏幕和串口
 shell.c / .h    内核命令行：读一行 → 查命令表执行
 settings.c / .h 系统设置：12 个键的键值表（主题 / 开发者 / API / 控件四类）+ 校验 + EV_SETTINGS 事件 + 遥测流等副作用（v0.25；v0.25.1 加 clock_24h / clock_tz；v0.26 改完立即落盘，另加 settings_restore() 供开机恢复）
-pmm.c / .h      物理页分配：按 E820 地图，用位图管理每一页 4KB
-paging.c / .h   分页：内核高半区 + 物理内存直接映射窗口（768MB），低 3GB 不映射（抓空指针）
+pmm.c / .h      物理页分配：按 E820 地图，用位图管理每一页 4KB（v0.30 起位图覆盖到 4GB - 1MB，分配可以拿到 768MB 以上的页；低地址分配器 pmm_alloc_low_page() 只从直接映射窗口里给）
+paging.c / .h   分页：内核高半区 + 物理内存直接映射窗口（768MB），低 3GB 不映射（抓空指针）（v0.30 起直接映射封顶 768MB，页目录 / 页表改用 pmm_alloc_low_page()）
 heap.c / .h     内核堆 kmalloc / kfree（0xF0000000 起，按需映射）
-memtest.c / .h  内存自检（memtest 命令）
+memtest.c / .h  内存自检（memtest 命令；v0.30 起自检分配的页改走低地址分配器，保证 P2V 可访问）
 telemetry.c / .h 感知层：各子系统的计数器、每 100 毫秒采样一次、事件日志（v0.12）
-demand.c / .h   按需分页区：第一次访问时才分配物理页，缺页不再停机（v0.12）
+demand.c / .h   按需分页区：第一次访问时才分配物理页，缺页不再停机（v0.12；v0.30 起分配低地址页，缺页处理里要 P2V 清零）
 telcmd.c / .h   metrics / events / telstream 命令（v0.12）
 tools.c / .h    工具层：工具登记、权限判定、开发者模式、审计日志（v0.13）
 confirm.c / .h  内核绘制的确认框：只认物理键盘的 y / n，弹框前清空键盘缓冲区（v0.13）
@@ -155,7 +156,7 @@ sched_asm.asm   switch_to：保存 / 恢复内核栈和 callee-saved 寄存器�
 usermode.c / .h 用户页、int 0x80 系统调用、ring 3 故障恢复、run 的实现（v0.16）
 usermode_asm.asm user_enter / gdt_flush（v0.16；v0.17 起任务结束走 sched_exit）
 userprog.asm / userfault.asm / userloop.asm 内嵌的 ring 3 演示程序 / 故意缺页 / 后台 tick 循环（v0.16~v0.17）
-gfx.c / .h      VBE 帧缓冲：LFB 映射、8×16 文字、矩形 / 圆 / 渐变（v0.18）；v0.25 加 gfx_get_draw_pixel() 读当前绘制目标（桌面时是后台缓冲）；v0.27 行 / 精灵拷贝改 32 位字循环（TCG 下比 rep movsb 快）；v0.29 加 virtio-gpu 后端（后台缓冲 attach 成 GPU 资源 + 脏区 TRANSFER / FLUSH，没有 virtio-gpu 时回退 VBE LFB）
+gfx.c / .h      VBE 帧缓冲：LFB 映射、8×16 文字、矩形 / 圆 / 渐变（v0.18）；v0.25 加 gfx_get_draw_pixel() 读当前绘制目标（桌面时是后台缓冲）；v0.27 行 / 精灵拷贝改 32 位字循环（TCG 下比 rep movsb 快）；v0.29 加 virtio-gpu 后端（后台缓冲 attach 成 GPU 资源 + 脏区 TRANSFER / FLUSH，没有 virtio-gpu 时回退 VBE LFB）；后台 / 合成缓冲走 paging_map()，所以 v0.30 起分配可以得到 768MB 以上的物理页
 check_ppm.py    测试用：读 QEMU screendump 的 PPM，逐像素校验（v0.18）
 count_pixels.py 测试用：统计一张截图里某个颜色范围内的像素个数（v0.25 起，纯标准库）
 mouse.c / .h    PS/2 鼠标：aux 通道、IRQ12、3 字节包（v0.19）
@@ -165,7 +166,7 @@ virtio_gpu.c / .h virtio-gpu 2D 显示后端：legacy + modern virtio-pci，后�
 wm.c / .h       桌面与应用窗口：桌面图标、指针、拖动、焦点、应用开 / 关（v0.19；v0.25 加 Settings，v0.25 桌面应用化，v0.25 观感重做 + 图标拖动；v0.25.1 设置 app 键盘导航 + 时钟 24h / 时区；v0.26 图标位置开机从启动盘恢复、拖完落盘；v0.27 壁纸缓存 + 图标悬停；v0.28 应用 2 → 4（Terminal / Settings / Preview / Player）、macOS 交通灯 + 标题居中 + 4×4 超采样 AA 圆角、窗口最小化 / 最大化、PC 扬声器播放器 + 进度条；v0.29 进桌面时调用 gfx_gpu_start() 把后台缓冲交给 virtio-gpu 扫描输出）
 userbin.asm     用 incbin 把两个用户程序嵌进内核（v0.16）
 Makefile        拼出可启动镜像 build/os-image.bin（KERNEL_SECTORS=384，内核上限 192 KB）
-test-boot.sh    自动化引导测试（macOS / Linux 双平台可用；v0.25 兼容 UTM 装在 ~/Applications）
+test-boot.sh    自动化引导测试（macOS / Linux 双平台可用；v0.25 兼容 UTM 装在 ~/Applications；v0.30 的 E820 对账上限改到 4GB - 1MB）
 test-gui.sh     桌面 / 应用窗口的端到端测试（图标 → 启动 Terminal / Settings、ESC、Exit；QEMU + 帧缓冲像素校验；v0.25 核对圆角图标像素；v0.28 核对 4 个应用图标）
 test-settings.sh 设置 app 端到端测试（四页签切换 / 改值 / 控件开关 / reset / 长按拖动图标，真机像素 + 串口核对；v0.25；v0.25.1 加键盘导航：方向键切页 / 选行、回车切值、ESC 关窗；v0.28 核对 4 个图标位置）
 test-persist.sh 持久化端到端测试：同一块启动盘重启两次，第一次改设置 + 拖图标，第二次核对设置和图标坐标都读回来了（v0.26；v0.28 核对 4 个图标坐标）
@@ -213,7 +214,7 @@ sudo apt-get install nasm clang lld qemu-system-x86 python3
 ## 编译 + 运行
 
 ```bash
-cd zeroAOS/versions/v0.29-gpu
+cd zeroAOS/versions/v0.30-mem
 make                 # 生成 build/os-image.bin（默认从命令行启动）
 make AUTO_DESKTOP=1  # 生成开机直接进桌面的镜像
 make run    # 用 QEMU 启动它
@@ -223,7 +224,7 @@ make run    # 用 QEMU 启动它
 直接开机，不做开机动画/logo 这些"杂七杂八"的东西，启动日志也只走串口：
 
 ```
-zeroAOS v0.29
+zeroAOS v0.30
 Type 'help' for a list of commands.
 
 zeroAOS> _
@@ -237,7 +238,7 @@ zeroAOS> _
 | `clear` | 清屏 |
 | `echo ...` | 原样打印后面的文字 |
 | `uptime` | 开机多久了（TSC 计时），并列出时钟中断次数 |
-| `mem` | BIOS 内存地图、空闲页数、分页和堆的状态 |
+| `mem` | BIOS 内存地图、空闲页数、分页和堆的状态（v0.30 起统计真正可用的页数，不再被 768MB 截断） |
 | `memtest` | 自检：物理页、分页、堆、按需分页、采样、低地址不映射共 26 项 |
 | `cpu` | 处理器型号和特性，浮点是否开启 |
 | `mathtest` | 浮点自检：数学函数精度、特殊值、中断不破坏 XMM 寄存器，共 12 项 |
@@ -267,31 +268,32 @@ zeroAOS> _
 | `jobs` | 列出后台任务和状态 |
 | `kill <id>` | 杀掉一个后台任务 |
 | `shutdown` | 关机：写 ACPI PM1a_CNT 让宿主机断电；真机关不掉时退化成停机 |
-| `version` | 内核版本（v0.29） |
+| `version` | 内核版本（v0.30） |
 
 屏幕上的所有内容也会同步写到串口，`make run` 的终端里能看到一模一样的一份。
-终端里还会先打出**十九行**启动日志：
+终端里还会先打出**二十行**启动日志：
 
 ```
-zeroAOS kernel v0.29: entered protected mode, kmain() started
-zeroAOS kernel v0.29: IDT installed, CPU exceptions now caught
-zeroAOS kernel v0.29: PIT at 100 Hz, IRQ0 enabled
-zeroAOS kernel v0.29: PS/2 keyboard on IRQ1 enabled
-zeroAOS kernel v0.29: PS/2 mouse on IRQ12 enabled
-zeroAOS kernel v0.29: FPU + SSE2 enabled
-zeroAOS kernel v0.29: clock source: TSC
-zeroAOS kernel v0.29: physical memory manager ready
-zeroAOS kernel v0.29: paging: higher-half kernel at 0xC0100000, low 3GB unmapped
-zeroAOS kernel v0.29: graphics: 1024x768x32 via VBE
-zeroAOS kernel v0.29: user mode: ring 3 segments + TSS ready
-zeroAOS kernel v0.29: kernel heap ready at 0xF0000000
-zeroAOS kernel v0.29: telemetry sampling every 100 ms
-zeroAOS kernel v0.29: ATA disks found: 1
-zeroAOS kernel v0.29: shell ready on screen and COM1
-zeroAOS kernel v0.29: persist: no saved state (first boot)
-zeroAOS kernel v0.29: settings ready (12 keys, loaded from disk if present)
-zeroAOS kernel v0.29: agent bridge listening on COM1 (protocol v1)
-zeroAOS kernel v0.29: tool layer ready, developer mode off
+zeroAOS kernel v0.30: entered protected mode, kmain() started
+zeroAOS kernel v0.30: IDT installed, CPU exceptions now caught
+zeroAOS kernel v0.30: PIT at 100 Hz, IRQ0 enabled
+zeroAOS kernel v0.30: PS/2 keyboard on IRQ1 enabled
+zeroAOS kernel v0.30: PS/2 mouse on IRQ12 enabled
+zeroAOS kernel v0.30: FPU + SSE2 enabled
+zeroAOS kernel v0.30: clock source: TSC
+zeroAOS kernel v0.30: physical memory manager ready
+zeroAOS kernel v0.30: memory: PMM supports up to 4GB - 1MB, direct map window 768MB
+zeroAOS kernel v0.30: paging: higher-half kernel at 0xC0100000, low 3GB unmapped
+zeroAOS kernel v0.30: graphics: 1024x768x32 via VBE
+zeroAOS kernel v0.30: user mode: ring 3 segments + TSS ready
+zeroAOS kernel v0.30: kernel heap ready at 0xF0000000
+zeroAOS kernel v0.30: telemetry sampling every 100 ms
+zeroAOS kernel v0.30: ATA disks found: 1
+zeroAOS kernel v0.30: shell ready on screen and COM1
+zeroAOS kernel v0.30: persist: no saved state (first boot)
+zeroAOS kernel v0.30: settings ready (12 keys, loaded from disk if present)
+zeroAOS kernel v0.30: agent bridge listening on COM1 (protocol v1)
+zeroAOS kernel v0.30: tool layer ready, developer mode off
 ```
 
 `persist:` 那一行会随启动盘状态变：
@@ -320,7 +322,7 @@ gpu: virtio-gpu 2D ready (modern PCI) 1024x768
 - 一行都没出现 → 没进到 `kmain`，问题在 boot 这边（GDT / 保护模式切换）
 - 只出现第一行、没有第二行 → 卡在 `idt_install()` 附近
 - 停在 `physical memory manager ready` 或 `paging: higher-half` 之前 → 内存初始化的问题（E820 地图、页表），用 `make shot` 看屏幕上的异常信息
-- 启动日志（十九行）都出现了、打字没反应 → 确认焦点在 QEMU 窗口里；仍不行就是键盘中断（IRQ1）的问题
+- 启动日志（二十行）都出现了、打字没反应 → 确认焦点在 QEMU 窗口里；仍不行就是键盘中断（IRQ1）的问题
 - 启动日志都有、终端里有命令输出、但屏幕上没有 → 问题在 `vga.c`（显存写入）
 
 **挂一块测试硬盘**：`make run` 只挂启动盘。想试硬盘命令，先生成测试盘，再手动启动 QEMU：
@@ -456,7 +458,7 @@ system halted.
   （3 首内置旋律，空格播放 / 暂停、切歌、进度条）；持久化扇区升到版本 2，图标坐标 2 → 4；
   沿用 v0.27 的 3 MB 壁纸缓存与 32 位字行拷贝（整屏重绘约 150ms → 86ms，TCG）；
   新命令 `agent` / `aos`、新工具 `os_agent`（工具 14 → 15）；版本串统一 v0.28
-- **v0.29（当前）** — virtio-gpu 2D 显示后端：根治 UTM 里 virtio-vga 的花屏：
+- **v0.29** — virtio-gpu 2D 显示后端：根治 UTM 里 virtio-vga 的花屏：
   新增 `virtio_gpu.c` / `.h`——支持 **legacy + modern virtio-pci** 两条路径
   （modern 走 capability 列表的 common / notify / device 区域、ack `VIRTIO_F_VERSION_1`、
   `queue_desc` / `queue_driver` / `queue_device` + `queue_enable`、按
@@ -466,6 +468,18 @@ system halted.
   `gfx_present_all()` 在 GPU 模式下不再 CPU 拷前台；
   **没有 virtio-gpu 时回退 VBE LFB**，行为与 v0.28 一致；绘制仍是 CPU 逐像素（2D only，无 virgl / 3D）；
   新增 `test-gpu.sh`（4 项：modern 初始化 / host display / 图标像素 / Exit 像素）；版本串统一 v0.29
+- **v0.30（当前）** — 内存支持从 768MB 扩到 4GB - 1MB：
+  `pmm.h` 的 `PHYS_LIMIT` `0x30000000`（768MB）→ `0xFFF00000`（**4GB - 1MB**，32 位非 PAE
+  页表能表示的物理地址上限），新增 `PHYS_WINDOW`（直接映射窗口，仍是 **768MB**）和
+  低地址分配器 `pmm_alloc_low_page()` / `pmm_low_pages()`；
+  `pmm.c` 的 E820 记录裁剪和 `max_addr` 上限抬到 4GB - 1MB，位图按 4GB 规模准备（最大约 **128KB**），
+  `pmm_alloc_page()` 从整张位图分配，**可能返回 768MB 以上的页**；
+  `paging.c` 的直接映射只映射到 `min(pmm_max_addr, 768MB)`，页目录 / 页表改用 `pmm_alloc_low_page()`；
+  `memtest.c` / `demand.c` 这些要用 `P2V()` 的调用者改用低地址页；
+  `heap.c` 堆扩张、`gfx.c` 后台 / 合成缓冲仍走 `paging_map()`，所以能用 768MB 以上的物理页；
+  启动日志新增 `memory: PMM supports up to 4GB - 1MB, direct map window 768MB`；
+  `mem` 命令显示真正统计到的可用页数（32MB≈7.8k 页、1GB≈26 万页、q35 4GB≈52 万页）；
+  `test-boot.sh` 的 E820 对账上限改到 4GB - 1MB；版本串统一 v0.30
 
 ## 版本档案：`versions/`
 
@@ -511,8 +525,9 @@ versions/
 ├── v0.25.1/            ← v0.25.1 快照：内核扩容到 192 KB + 设置键盘导航 + 时钟 24h / 时区
 ├── v0.26-persist/      ← v0.26 快照：持久化（ATA 写 + 启动盘 LBA 1000 配置扇区）
 ├── v0.27-desktop/      ← 桌面观感 v2（壁纸缓存 + 图标悬停）
-├── v0.28-macos/        ← 上一版：AOS 双层 Agent + macOS 观感 + 4 个基础应用
-├── v0.29-gpu/          ← 当前版本：virtio-gpu 2D 显示后端（UTM virtio-vga 花屏根治）
+├── v0.28-macos/        ← AOS 双层 Agent + macOS 观感 + 4 个基础应用
+├── v0.29-gpu/          ← 上一版：virtio-gpu 2D 显示后端（UTM virtio-vga 花屏根治）
+├── v0.30-mem/          ← 当前版本：内存支持扩到 4GB - 1MB（直接映射窗口仍 768MB）
 └── experiments/                  ← 不属于版本线的独立实验（图形模式画圆环）
 ```
 
@@ -588,7 +603,8 @@ q35   成功 15 / 15
 
 | 顺序 | 内容 | 文档 |
 |---|---|---|
-| 下一步 | **v0.30 OS Agent 优化动作真正执行 + 完整文件系统**：把 `os_agent_tick()` 的阈值判断变成真正的内存回收 / 调度配额 / 刷新率策略；同时把持久化的固定扇区扩展成真正的文件系统（块分配、目录、文件读写、崩溃一致性），让审计日志和文件类工具能落盘 | [`docs/aos-architecture.md`](docs/aos-architecture.md) |
+| 下一步 | **v0.31 OS Agent 优化动作真正执行 + 完整文件系统**：把 `os_agent_tick()` 的阈值判断变成真正的内存回收 / 调度配额 / 刷新率策略；同时把持久化的固定扇区扩展成真正的文件系统（块分配、目录、文件读写、崩溃一致性），让审计日志和文件类工具能落盘 | [`docs/aos-architecture.md`](docs/aos-architecture.md) |
+| 已做 | **v0.30 内存支持扩到 4GB - 1MB**：PMM 位图覆盖 4GB、分配可拿到 768MB 以上的物理页；直接映射窗口仍 768MB，新增低地址分配器给页表 / P2V 用户；`mem` 显示真正可用的页数；32 位非 PAE 的上限就是 4GB | [`release-notes/v0.30.md`](release-notes/v0.30.md) |
 | 已做 | **v0.29 GPU 显示后端（virtio-gpu 2D）**：guest 后台缓冲 attach 成 GPU 资源，TRANSFER_TO_HOST_2D + RESOURCE_FLUSH 扫描输出，UTM 里 virtio-vga 不再花屏；无 GPU 时回退 VBE LFB | [`release-notes/v0.29.md`](release-notes/v0.29.md) |
 | 之后 | **Agent 搬进 zeroAOS（阶段 A）**：协议从串口换成系统调用；模型推理在用户态运行 | [`docs/agent-bridge-protocol.md`](docs/agent-bridge-protocol.md) |
 | 之后 | **64 位（长模式）**：更大地址空间，支持 3B 以上的模型 | 同上 |
@@ -596,6 +612,7 @@ q35   成功 15 / 15
 短期还可以做的小事：
 
 - GPU / 显示继续补：v0.29 只做 2D（绘制还是 CPU 逐像素），现代 virtio-gpu 的增量刷新（光标 / 窗口拖动）还要统一到同一条 flush 通道；legacy 路径没有实测设备可测
+- 内存继续补：v0.30 把 PMM 和可映射分配的上限抬到 4GB 以下；超过 4GB 要 PAE / 64 位，直接映射窗口仍是 768MB，`memtest` 还只验证低地址页、没有专门的高地址自检
 - 持久化继续补：现在只有"12 个设置 + 4 个图标坐标"一个扇区，审计日志落盘要和文件系统一起做；写盘还没有原子性 / 双份备份
 - 桌面继续补：应用有四个、但没有开始菜单 / 应用列表；图标能拖动但不能重命名 / 自动排布，窗口还差缩放
 - 圆角 / 阴影 / 柔光都是 CPU 逐像素整数 alpha 混合画的；v0.27 起已有 3 MB 壁纸缓存 + 32 位字行拷贝，v0.28 又把窗口圆角改成 4×4 超采样；v0.29 换了显示后端（绘制本身没变），整屏重绘仍约 86ms（TCG），还能再找更省的画法

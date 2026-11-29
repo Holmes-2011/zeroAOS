@@ -2,7 +2,7 @@
 
 这个目录按版本存放 zeroAOS 的**源码 + 上游原始压缩包 + 测试结果**，一个版本一个文件夹。
 
-当前版本是 `v0.29-gpu/`；工程根目录只放 `README.md` 和 `LICENSE`，其余目录是历史版本快照。
+当前版本是 `v0.30-mem/`；工程根目录只放 `README.md` 和 `LICENSE`，其余目录是历史版本快照。
 
 ---
 
@@ -48,11 +48,12 @@
 | `v0.26-persist/` | —（本地新增） | 持久化第一版：ATA PIO 写盘 + 启动盘 LBA 1000 配置扇区——`ata.c` 加 `WRITE SECTORS`（`0x30` / 扩展 `0x34`）+ `FLUSH CACHE`（`0xE7`）；`blockdev.c` / `.h` 加 `write` 指针、`blockdev_write()` / `blockdev_writable()`；新增 `persist.c` / `persist.h`（magic `"zeroAOS1"` + version + checksum + 12 个设置值 + 2 个图标坐标，共 512 B）；开机 `persist_init()` 读回、`settings_restore()` 恢复（不记事件、不触发保存），进桌面恢复图标坐标；`settings_set()` / `settings_reset()` / 拖完图标后落盘；没有可写启动盘或校验不通过时静默退回内存模式。审计日志落盘与完整文件系统留 v0.27 | 齐全 | **pc 182/182；q35 171/171；2MB 178/178；1GB 182/182；q35 4GB 171/171；486 174/174；GUI 21/21；持久化 7/7；API 18/18；MCP 14/14** | ✅ 上一版快照 |
 | `v0.27-desktop/` | —（本地优化版） | 桌面观感 v2：`wm.c` 壁纸缓存（背景渐变 / 96px 网格 / 右上柔光开机算一次，存进 3 MB 缓冲，之后每帧只做 blit）+ 桌面图标 4×4 超采样抗锯齿 + 图标鼠标悬停反馈；`gfx.c` 行 / 精灵拷贝从 `memcpy` 改 32 位字循环；其余（设置 / 应用模型 / 持久化）同 v0.26 | 齐全 | 待复核（`TEST-RESULTS.md` 目前是 v0.26 内容的复制，数字待重跑） | ✅ 上一版快照 |
 | `v0.28-macos/` | —（本地新增） | AOS 双层 Agent + macOS 观感 + 4 个基础应用：新增 `agent_service.c` / `.h`（顶层 Agent 服务层：应用登记 + `agent_request()` 统一入口 → `tools_invoke()`）、`os_agent.c` / `.h`（OS Agent：`report` / `optimize` / `policy` + `os_agent_tick()` 每秒资源观察，优化仍只是判断与建议）、`speaker.c` / `.h`（PIT 通道 2 扬声器）；窗口加 macOS 交通灯（红关 / 黄最小化 / 绿最大化）、标题居中、窗口圆角改 4×4 超采样 AA；桌面应用 2 → 4（Terminal / Settings / Preview / Player —— Preview 3 张程序化图片 + 左右翻页，Player 3 首 PC 扬声器旋律 + 播放 / 暂停 / 切歌 / 进度条）；持久化扇区版本 1 → 2、图标坐标 2 → 4；沿用 v0.27 的 3 MB 壁纸缓存与 `gfx.c` 32 位字行拷贝（整屏重绘约 150ms → 86ms）；新命令 `agent` / `aos`、新工具 `os_agent`（工具 14 → 15） | 齐全 | pc 186/186；q35 175/175；2MB 182/182；1GB 186/186；q35 4GB 175/175；486 178/178；GUI 10/10；持久化 7/7；API 18/18；MCP 14/14 | ✅ 上一版快照 |
-| `v0.29-gpu/` | —（本地新增） | virtio-gpu 2D 显示后端（UTM 里 virtio-vga 花屏根治）：新增 `virtio_gpu.c` / `.h` —— 支持 **legacy + modern virtio-pci** 两条路径（modern 走 capability 列表的 common / notify / device 区域、ack `VIRTIO_F_VERSION_1`、`queue_desc` / `queue_driver` / `queue_device` + `queue_enable`、按 `queue_notify_off × notify_off_multiplier` 通知）；命令序列 `GET_DISPLAY_INFO` / `RESOURCE_CREATE_2D`（`B8G8R8X8_UNORM`）/ `RESOURCE_ATTACH_BACKING`（每页 4KB）/ `SET_SCANOUT` / `TRANSFER_TO_HOST_2D` / `RESOURCE_FLUSH`；`gfx.c` 的 `gfx_gpu_start()` 把双缓冲后台缓冲 attach 成 GPU 资源，`gfx_present()` / `gfx_present_all()` 改走 `virtio_gpu_flush()`，`gfx_front_pixel()` / `gfx_front_fill()` 在 GPU 模式下写后台缓冲，另加 `gfx_front_flush()`；`wm.c` 进桌面时调用 `gfx_gpu_start()`；没有 virtio-gpu 时回退 VBE LFB；新增 `test-gpu.sh`（4 项）；绘制仍是 CPU 逐像素（2D only，无 virgl / 3D） | 齐全 | **GPU 5/5；pc 186/186；q35 175/175；2MB 182/182；1GB 186/186；q35 4GB 175/175；486 178/178；GUI 10/10；持久化 7/7；API 18/18；MCP 14/14** | ✅ **当前版本** |
+| `v0.29-gpu/` | —（本地新增） | virtio-gpu 2D 显示后端（UTM 里 virtio-vga 花屏根治）：新增 `virtio_gpu.c` / `.h` —— 支持 **legacy + modern virtio-pci** 两条路径（modern 走 capability 列表的 common / notify / device 区域、ack `VIRTIO_F_VERSION_1`、`queue_desc` / `queue_driver` / `queue_device` + `queue_enable`、按 `queue_notify_off × notify_off_multiplier` 通知）；命令序列 `GET_DISPLAY_INFO` / `RESOURCE_CREATE_2D`（`B8G8R8X8_UNORM`）/ `RESOURCE_ATTACH_BACKING`（每页 4KB）/ `SET_SCANOUT` / `TRANSFER_TO_HOST_2D` / `RESOURCE_FLUSH`；`gfx.c` 的 `gfx_gpu_start()` 把双缓冲后台缓冲 attach 成 GPU 资源，`gfx_present()` / `gfx_present_all()` 改走 `virtio_gpu_flush()`，`gfx_front_pixel()` / `gfx_front_fill()` 在 GPU 模式下写后台缓冲，另加 `gfx_front_flush()`；`wm.c` 进桌面时调用 `gfx_gpu_start()`；没有 virtio-gpu 时回退 VBE LFB；新增 `test-gpu.sh`（4 项）；绘制仍是 CPU 逐像素（2D only，无 virgl / 3D） | 齐全 | **GPU 5/5；pc 186/186；q35 175/175；2MB 182/182；1GB 186/186；q35 4GB 175/175；486 178/178；GUI 10/10；持久化 7/7；API 18/18；MCP 14/14** | ✅ 上一版快照 |
+| `v0.30-mem/` | —（本地优化版） | 内存支持从 768MB 扩到 4GB - 1MB（32 位非 PAE 页表上限）：`pmm.h` 的 `PHYS_LIMIT` `0x30000000` → `0xFFF00000`，新增 `PHYS_WINDOW`（直接映射窗口仍 768MB）与低地址分配器 `pmm_alloc_low_page()` / `pmm_low_pages()`；`pmm.c` 的 E820 裁剪与 `max_addr` 上限抬到 4GB - 1MB、位图按 4GB 规模准备（最大约 128KB），`pmm_alloc_page()` 从整张位图分配（可能返回 768MB 以上的页）；`paging.c` 的直接映射只映射到 `min(pmm_max_addr, 768MB)`，页目录 / 页表改用 `pmm_alloc_low_page()`；`memtest.c` / `demand.c` 这些要用 `P2V()` 的调用者改用低地址页；`heap.c` 堆扩张、`gfx.c` 后台 / 合成缓冲仍走 `paging_map()`，因此可以用 768MB 以上的物理页；启动日志新增 `memory: PMM supports up to 4GB - 1MB, direct map window 768MB`；`mem` 显示真正统计到的可用页数（32MB≈7.8k 页、1GB≈26 万页、q35 4GB≈52 万页）；`test-boot.sh` 的 E820 对账上限改到 4GB - 1MB | 齐全 | **pc 186/186；q35 175/175；2MB 182/182；1GB 186/186；q35 4GB 175/175；486 178/178；pc 2GB 186/186；GUI 24/24；持久化 7/7；API 18/18；MCP 14/14** | ✅ **当前版本** |
 | `experiments/` | — | 不属于版本线的独立实验 | — | — | — |
 
 > **目录约定**：仓库根目录只有 `README.md` 和 `LICENSE`，**所有源码都在 `versions/` 下**。
-> 当前版本是 `versions/v0.29-gpu/` —— 要编译就进这个目录跑 `make`。
+> 当前版本是 `versions/v0.30-mem/` —— 要编译就进这个目录跑 `make`。
 > 其余目录是历史版本快照，用来追溯每一版改了什么、测过什么。
 
 > **关于版本号**：上游 README 里写的 v0.1 是"清屏+停机、无任何输出"，
@@ -73,7 +74,7 @@
 | 模拟器 | QEMU 10.0.2（封装自 UTM.app 内置的框架） |
 | 默认机型 | `-M pc`（i440FX + PIIX，1996） |
 | 兼容机型 | `-M q35`（Q35 + ICH9，2009，AHCI） |
-| 内存 | 32 MB |
+| 内存 | 默认 32 MB（各版本另跑 2MB / 128MB / 1GB / q35 4GB 等配置） |
 | 编译 | clang 21.0.0（`--target=i386-unknown-none`）+ NASM 3.02 + Zig 0.16.0 的 LLD |
 
 ## 测试方法
@@ -96,7 +97,8 @@
 | `boot-test.log` / `bridge-test.log` | `./test-boot.sh` 跑完留下的串口日志与协议日志 |
 | `TEST-RESULTS.md` | 该版本的测试记录：改了什么、测了什么、结论如何、证据文件在哪 |
 
-> 当前版本（`v0.29-gpu/`）请直接 `cd versions/v0.29-gpu && make && ./test-boot.sh`；
+> 当前版本（`v0.30-mem/`）请直接 `cd versions/v0.30-mem && make && ./test-boot.sh`；
+> 内存对账可用不同配置跑：`MEM=1024 ./test-boot.sh`、`MACHINE=q35 MEM=4096 ./test-boot.sh`；
 > 显示后端另跑 `./test-gpu.sh`（`-vga none -device virtio-vga`，核对 modern PCI 初始化与截图像素）；
 > 持久化本身另跑 `./test-persist.sh`（同一块盘两次启动），基础应用（预览 / 播放器）另跑 `./test-apps.sh`。
 
@@ -132,6 +134,7 @@
 - [`v0.27-desktop/TEST-RESULTS.md`](v0.27-desktop/TEST-RESULTS.md)
 - [`v0.28-macos/TEST-RESULTS.md`](v0.28-macos/TEST-RESULTS.md)
 - [`v0.29-gpu/TEST-RESULTS.md`](v0.29-gpu/TEST-RESULTS.md)
+- [`v0.30-mem/TEST-RESULTS.md`](v0.30-mem/TEST-RESULTS.md)
 - [`experiments/TEST-RESULTS.md`](experiments/TEST-RESULTS.md)
 
 ---
