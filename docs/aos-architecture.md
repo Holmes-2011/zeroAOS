@@ -41,7 +41,7 @@
 
 一句话：**顶层 Agent 负责"想"，OS Agent 负责"做和调度"**；应用程序是两者共同使用的能力与界面。
 
-## 三、代码映射（v0.29）
+## 三、代码映射（v0.31）
 
 | 层 | 代码 |
 |---|---|
@@ -49,7 +49,7 @@
 | 顶层 Agent 进入内核的入口 | `bridge.c`（串口协议 v1）+ `agent_service.c`（应用登记 / 统一请求） |
 | 应用程序 | `wm.c`（桌面/窗口）、`term.c`（终端）、`settings.c`（设置） |
 | **OS Agent** | **`os_agent.c`**：`report`（硬件/资源状态）、`optimize`（资源优化判断）、`policy`（阈值），`os_agent_tick()` 每秒做一次决策 |
-| OS 原语 | `sched.c`、`pmm.c`、`heap.c`、`paging.c`、`net.c`、`ata.c`、`persist.c` |
+| OS 原语 | `sched.c`、`pmm.c`（v0.30 起管理到 4GB - 1MB）、`heap.c`、`paging.c`（直接映射窗口仍 768MB）、`net.c`、`ata.c`、`persist.c`、`fs.c`（v0.31 最小文件系统，LBA 400..999）、`fscmd.c` |
 | 硬件驱动 | `gfx.c`、`keyboard.c`、`mouse.c`、`usb.c`、`pci.c`、`virtio_net.c` |
 | 显示后端 | **`virtio_gpu.c`**：virtio-gpu 2D（legacy + modern virtio-pci），guest 后台缓冲 attach 成 GPU 资源，`TRANSFER_TO_HOST_2D` + `RESOURCE_FLUSH` 扫描输出；没有 virtio-gpu 时 `gfx.c` 回退 VBE LFB |
 | 统一权限入口 | `tools.c`：`tools_invoke()` 是上层（含两层 Agent）改系统的唯一通道 |
@@ -81,7 +81,9 @@ os_agent optimize: free_pages=... heap_used_pct=... advice=none
 | 应用登记到 Agent、经 Agent 请求（`agent_request`） | 🟡 v0.28 骨架 |
 | **OS Agent：汇报硬件 / 资源状态** | ✅ v0.28（`aos report`、工具 `os_agent`） |
 | **OS Agent：优化判断（阈值/建议）** | 🟡 v0.28（判断 + 建议；真正的回收/调频/配额动作后续做） |
-| OS Agent 自动执行优化（内存回收、调度配额、刷新率、设备电源） | ⬜ v0.30+ |
+| OS Agent 自动执行优化（内存回收、调度配额、刷新率、设备电源） | ⬜ v0.32+ |
+| 内存管理上限（PMM 到 4GB - 1MB） | ✅ v0.30（`pmm.c` 位图覆盖 4GB，`pmm_alloc_page()` 可拿 768MB 以上的页；直接映射窗口仍 768MB，`paging.c` 直接映射封顶，`pmm_alloc_low_page()` 给页表 / `P2V()` 用户） |
+| 最小文件系统（flat namespace + 连续块分配） | ✅ v0.31（`fs.c` / `fs.h`：启动盘 LBA 400 起 600 扇区，32 inode / 594 数据块 ≈ 297KB；`fscmd.c` 提供 `ls` / `cat` / `write` / `rm` / `mkfs` / `fsinfo`；无子目录 / 权限 / 时间戳 / journal / fsck；审计日志尚未落盘） |
 | 内核内模型推理（顶层 Agent 真在 guest 里跑） | ⬜ 长期路线，见 `agent-design.md` |
 | GPU 显示后端（virtio-gpu 2D） | ✅ v0.29（`virtio_gpu.c`：legacy + modern virtio-pci；后台缓冲 attach 成 GPU 资源，TRANSFER_TO_HOST_2D + RESOURCE_FLUSH；2D only，无 virgl / 3D；无 GPU 时回退 VBE LFB） |
 
