@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 env:
-  VERSION_DIR: versions/v0.31.1   # 当前版本；发新版时改这一行
+  VERSION_DIR: versions/v0.32-browser   # 当前版本；发新版时改这一行
 
 jobs:
   build-and-boot:
@@ -51,6 +51,10 @@ jobs:
       - name: 最小文件系统测试（test-fs.sh：格式化 / 写 / ls / cat / fsinfo / rm / 两次启动后文件还在）
         working-directory: ${{ env.VERSION_DIR }}
         run: ./test-fs.sh
+
+      - name: Browser 测试（test-browser.sh：打开 aos://home / 解析链接 / 跳转 fs://home.html / 截图像素）
+        working-directory: ${{ env.VERSION_DIR }}
+        run: ./test-browser.sh
 
       - name: 上传串口日志
         if: always()
