@@ -7,11 +7,11 @@
 
 ## 摘要
 
-大语言模型（LLM）智能体正在改变人与计算机的交互方式，但当前绝大多数智能体都作为**应用层外挂**存在：它们通过截图、API 或命令行与操作系统交互，既看不到系统内部真实的资源状态，也无法在调度、内存、I/O、设备层面做细粒度优化。本文提出 **AOS（Agentic Operating System）**：一种**操作系统本身即智能体**的分层架构。AOS 的主干顺序是 **用户 → 应用程序 → 操作系统 → 硬件**，其中**操作系统本身就是第二层 Agent（OS Agent）**，用户侧还有一个**顶层 Agent** 接入用户与应用程序之间；顶层 Agent 负责理解用户意图与任务规划，OS Agent 负责资源调度、硬件管理与系统优化，两者通过受控接口协作，应用程序则是双方共同使用的能力与界面。为验证该架构，本文在 32 位 x86 裸机环境上实现了原型系统 **zeroAOS**：它包含自研内核、图形桌面与四个基础应用（终端、设置、预览、播放器）、工具权限层（四级权限、物理确认框、审计日志）、宿主 Agent 桥接协议，以及可查询/可优化硬件资源的 OS Agent 模块。自动化测试覆盖六种 QEMU 机器/内存配置共 186 项检查，并完成桌面、设置、持久化等专项测试。实验表明，AOS 的两层 Agent 结构在保持"人类最终控制权"的前提下，为操作系统级的智能调度与优化提供了可实现的工程路径。
+大语言模型（LLM）智能体正在改变人与计算机的交互方式，但当前绝大多数智能体都作为**应用层外挂**存在：它们通过截图、API 或命令行与操作系统交互，既看不到系统内部真实的资源状态，也无法在调度、内存、I/O、设备层面做细粒度优化。本文提出 **AOS（Agentic Operating System）**：一种**操作系统本身即智能体**的分层架构。AOS 的主干顺序是 **用户 → 应用程序 → 操作系统 → 硬件**，其中**操作系统本身就是第二层 Agent（OS Agent）**，用户侧还有一个**顶层 Agent** 接入用户与应用程序之间；顶层 Agent 负责理解用户意图与任务规划，OS Agent 负责资源调度、硬件管理与系统优化，两者通过受控接口协作，应用程序则是双方共同使用的能力与界面。为验证该架构，本文在 32 位 x86 裸机环境上实现了原型系统 **zeroAOS**：它包含自研内核、图形桌面与四个基础应用（终端、设置、预览、播放器）、工具权限层（四级权限、物理确认框、审计日志）、宿主 Agent 桥接协议，以及可查询/可优化硬件资源的 OS Agent 模块。自动化测试覆盖六种 QEMU 机器/内存配置共 186 项检查，并完成桌面、设置、持久化等专项测试。实验表明，AOS 的两层 Agent 结构在保持"人类最终控制权"的前提下，为操作系统级的智能调度与优化提供了可实现的工程路径。本文的定位是这一架构可行性的**最小工程证明**，而非完整实现：意图理解由宿主侧 LLM 承担，内核内的 OS Agent 目前以资源观测与优化建议为主，调度与回收等闭环动作尚未实现。
 
 **关键词**：智能操作系统；LLM 智能体；操作系统架构；人机交互；权限与审计；zeroAOS
 
-**Abstract.** Large language model (LLM) agents are changing how people interact with computers, yet most of them remain external add-ons: they drive applications through screenshots, APIs or shells, with little visibility into the operating system's internal state and almost no ability to schedule or optimize resources. This paper proposes **AOS (Agentic Operating System)**, a layered architecture in which **the operating system itself is an agent**. AOS is organized as a vertical chain **user → applications → operating system → hardware**, where **the operating system itself is the second-layer agent (OS agent)** and a **top-level agent** attaches between the user and applications. The top-level agent understands user intent and plans tasks; the OS agent (the OS itself) schedules resources, manages hardware and performs optimization; applications provide the shared capabilities and interfaces. Both agents interact only through a single controlled entry (the tool layer), preserving least privilege, human-in-the-loop confirmation and auditability. We implement a bare-metal prototype, **zeroAOS**, on 32-bit x86: a self-contained kernel, a graphical desktop with four basic applications (Terminal, Settings, Preview, Player), a four-level tool permission system with kernel-drawn confirmation dialogs and an audit ring, a serial bridge for host-side agents, persistent settings/icon storage, and an OS-agent module that reports and reasons about hardware resources. Automated tests cover 186 checks across six QEMU machine/memory/CPU configurations, and dedicated suites validate the desktop, settings, persistence and basic applications. The prototype shows that the two-layer agent architecture is implementable while keeping ultimate control in human hands, and it offers a concrete engineering path toward operating systems that can be instructed, explained and optimized in natural language.
+**Abstract.** Large language model (LLM) agents are changing how people interact with computers, yet most of them remain external add-ons: they drive applications through screenshots, APIs or shells, with little visibility into the operating system's internal state and almost no ability to schedule or optimize resources. This paper proposes **AOS (Agentic Operating System)**, a layered architecture in which **the operating system itself is an agent**. AOS is organized as a vertical chain **user → applications → operating system → hardware**, where **the operating system itself is the second-layer agent (OS agent)** and a **top-level agent** attaches between the user and applications. The top-level agent understands user intent and plans tasks; the OS agent (the OS itself) schedules resources, manages hardware and performs optimization; applications provide the shared capabilities and interfaces. Both agents interact only through a single controlled entry (the tool layer), preserving least privilege, human-in-the-loop confirmation and auditability. We implement a bare-metal prototype, **zeroAOS**, on 32-bit x86: a self-contained kernel, a graphical desktop with four basic applications (Terminal, Settings, Preview, Player), a four-level tool permission system with kernel-drawn confirmation dialogs and an audit ring, a serial bridge for host-side agents, persistent settings/icon storage, and an OS-agent module that reports and reasons about hardware resources. Automated tests cover 186 checks across six QEMU machine/memory/CPU configurations, and dedicated suites validate the desktop, settings, persistence and basic applications. The prototype shows that the two-layer agent architecture is implementable while keeping ultimate control in human hands, and it offers a concrete engineering path toward operating systems that can be instructed, explained and optimized in natural language. The prototype is best read as a *minimum engineering proof* of the architecture's feasibility rather than a complete realization: intent understanding is performed by a host-side LLM, and the in-kernel OS agent currently observes and advises instead of executing closed-loop actions such as page reclaim or re-scheduling.
 
 **Keywords:** agentic operating system; LLM agents; OS architecture; human–computer interaction; permission and audit; zeroAOS
 
@@ -33,6 +33,8 @@
 2. **实现原型 zeroAOS**：在 32 位 x86 裸机上实现完整内核、图形桌面、四个基础应用、工具权限层、宿主桥接、持久化存储与 OS Agent 模块；
 3. **给出安全机制**：以 `tools_invoke()` 为唯一受控入口，四级权限、内核绘制且只认物理键盘的确认框、审计日志、开发者模式，保证"Agent 可以申请，但不能伪造人类同意"；
 4. **完成系统化评估**：六种 QEMU 配置 186 项自动化检查、GUI/持久化/管理 API/MCP 测试，以及若干性能优化实测。
+
+在展开设计之前，需要先界定主张与验证的边界。AOS 主张的是架构方向——操作系统本身承担 Agent 职责；zeroAOS 验证的是这一方向上的一条最小工程路径：内核内的 OS Agent 负责资源观测与策略判断，意图理解由宿主侧 LLM 经受控桥接完成。把 LLM 直接放进内核是长期路线，不在本文的验证范围之内。
 
 ---
 
@@ -223,9 +225,9 @@ os_agent optimize: free_pages=7780 heap_used_pct=0 advice=none
 | 壁纸缓存 | 3 MB | 渐变/网格/柔光只算一次，之后 blit |
 | 图标抗锯齿 | 4×4 超采样 | 一次性生成 sprite，绘制时按 alpha 混合 |
 
-### 5.4 案例：一次"意图 → 调度建议"回路
+### 5.4 案例：一次"意图 → 建议"观察回路
 
-用户对顶层 Agent 说"系统有点卡，看看内存"。顶层 Agent 调用工具 `os_agent`（`optimize`），OS Agent 读取资源快照并返回"空闲页/堆使用率/建议"；若超过阈值，建议关闭窗口或运行 `heap_check`。整个调用在审计日志中留下"caller=agent、tool=os_agent、outcome=ok"的记录。该案例说明 AOS 的观察回路与受控入口是可工作的，尽管当前优化动作仍以"建议"为主（见 6.2 局限）。
+用户对顶层 Agent 说"系统有点卡，看看内存"。顶层 Agent 调用工具 `os_agent`（`optimize`），OS Agent 读取资源快照并返回"空闲页/堆使用率/建议"；若超过阈值，建议关闭窗口或运行 `heap_check`。整个调用在审计日志中留下"caller=agent、tool=os_agent、outcome=ok"的记录。该案例说明 AOS 的观察回路与受控入口是可工作的，尽管当前优化动作仍以"建议"为主（见 6.2 局限）。需要指出，该案例只覆盖观察回路（H → O → Π → T → U）的前半段：OS Agent 读取状态并给出建议，真正的执行动作尚未进入链路，意图回路的执行端是后续工作。
 
 ### 5.5 安全性观察
 
@@ -248,7 +250,7 @@ os_agent optimize: free_pages=7780 heap_used_pct=0 advice=none
 ### 6.2 局限
 
 1. **原型规模小**：内核约 15 万字节，功能覆盖有限；评估以功能正确性为主，缺少大规模用户研究；
-2. **OS Agent 的优化动作仍以"判断 + 建议"为主**：内存回收、调度配额、刷新率/功耗策略等真正动作尚未实现；
+2. **OS Agent 的优化动作仍以"判断 + 建议"为主**：内存回收、调度配额、刷新率/功耗策略等真正动作尚未实现。这意味着"操作系统作为 Agent 进行资源调度"这一核心主张目前只被验证到"可观测、可建议"，尚未被验证到"可执行、可闭环"；若长期停留在建议层面，它与传统 OS 中一个带自然语言界面的监控工具之间的区别就难以成立。这是本文最主要的未完成项；
 3. **无 GPU 加速**：运行在 QEMU TCG 下，无 virtio-gpu/virgl 驱动，图形均为 CPU 渲染；未来可通过显示后端接口接入 virtio-gpu；
 4. **无完整文件系统**：仅有一个配置扇区，应用无法读写文件（预览/播放器目前用内置内容）；
 5. **未在真实硬件验证**：BIOS/ACPI/驱动兼容性仅在 QEMU 中验证；
@@ -262,7 +264,7 @@ os_agent optimize: free_pages=7780 heap_used_pct=0 advice=none
 
 ## 7 结论与展望
 
-本文提出并实现了 AOS：一种把操作系统本身作为第二层 Agent 的分层架构，并给出顶层 Agent、受控入口、OS Agent 与应用程序的分工与接口。zeroAOS 原型验证了该架构在裸机环境中的可实现性：两层 Agent 通过统一工具层协作，既能利用系统内部状态做资源观察与优化判断，又能保持人类最终控制与完整审计。
+本文提出并实现了 AOS：一种把操作系统本身作为第二层 Agent 的分层架构，并给出顶层 Agent、受控入口、OS Agent 与应用程序的分工与接口。zeroAOS 原型验证了该架构在裸机环境中的可实现性：两层 Agent 通过统一工具层协作，既能利用系统内部状态做资源观察与优化判断，又能保持人类最终控制与完整审计。需要强调，本文验证的是 AOS 的架构可行性而非其完整形态："操作系统本身即智能体"在 zeroAOS 中体现为内核内的 OS Agent 模块与统一受控入口，意图理解仍在宿主侧，闭环执行尚未实现。用"最小工程证明"而非"完整实现"来描述该原型，更符合它在本文中的作用。
 
 后续工作包括：（1）让 OS Agent 真正执行内存回收、调度配额与功耗/刷新策略；（2）实现最小文件系统，使应用具备真实内容；（3）接入 virtio-gpu 显示后端；（4）在真实 x86 硬件上验证；（5）把顶层 Agent 的推理逐步下沉到系统内，并研究多 Agent 协作与形式化安全策略。
 
