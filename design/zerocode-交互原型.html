@@ -341,10 +341,10 @@
     <p id="fatalDesc">审计链校验失败。继续调用会让"谁做了什么"不可追溯，因此客户端拒绝继续，而不是降级放行。</p>
     <dl class="kv" id="fatalKv"></dl>
     <ol>
-      <li>在<b>物理键盘</b>上执行 <code class="k">ai verify</code>，确认审计链状态（鼠标通道不代表人类）。</li>
-      <li>若链确已破坏：不要清除审计、不要重建"干净"会话掩盖记录。</li>
+      <li>确认<b>通道</b>：内核串口 / HTTP 是否存活，协议版本是否匹配（<code class="k">version_mismatch</code> 不会自动降级）。</li>
+      <li>确认<b>会话表</b>：是否已占满 8 个会话；必要时由人类先回收（本原型直接拒绝）。</li>
       <li>交给人类处理：导出诊断文本，按 beta1 流程记录事件后再重启客户端。</li>
-      <li>不提供"绕过校验继续跑"——这是客户端自我保护，设计文档未规定，见说明第 7 节。</li>
+      <li>审计异常<b>不会</b>进入本页——按文档"审计是记录，不阻止调用"，链异常只做顶部告警。</li>
     </ol>
     <div class="fatal-actions">
       <button class="fbtn" id="fatalCopy">复制诊断</button>
@@ -425,11 +425,12 @@
         <li>待确认期间只认物理键盘，鼠标事件被完全丢弃（点击模态框只会抖一下）</li>
       </ul>
       <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
-        <button class="tb-btn" id="hTamper">原型工具：篡改一条审计</button>
+        <button class="tb-btn" id="hTamper">原型工具：篡改一条审计（告警）</button>
         <button class="tb-btn" id="hFillSess">原型工具：占满会话表（8/8）</button>
+        <button class="tb-btn" id="hFatal">原型工具：断开通道（fatal）</button>
       </div>
       <div class="mono" style="font-size:10px;color:var(--dim2);margin-top:8px">
-        两个原型工具仅用于演示 fatal 与 DENIED 分支，真实内核中不存在。
+        三个原型工具仅用于演示告警与 fail-closed 分支，真实内核中不存在。
       </div>
     </div>
   </div>
@@ -897,16 +898,16 @@ function showFatal(code, name){
   const rows = [
     ['通道', 'kernel://agent_api · AOS SEC v0.1'],
     ['审计序号', pad(st.seq,3) + '（内存 '+AUDIT_MAX+' 条 · 已落盘 '+st.persisted+'）'],
-    ['链状态', name==='AUDIT_CHAIN_BROKEN' ? 'BROKEN' : 'OK'],
+    ['链状态', chainOK() ? 'OK' : 'BROKEN（仅告警，不阻止调用）'],
     ['最后一条', auditLast()],
     ['待确认', st.pending ? st.pending.action : 'none'],
     ['开发者模式', st.devmode ? 'on' : 'off'],
     ['急停', st.tripped ? 'TRIPPED' : 'armed']
   ];
   $('#fatalKv').innerHTML = rows.map(r=>'<dt>'+r[0]+'</dt><dd class="mono">'+esc(r[1])+'</dd>').join('');
-  $('#fatalDesc').textContent = name === 'AUDIT_CHAIN_BROKEN'
-    ? '审计链校验失败。继续调用会让"谁做了什么"不可追溯，因此客户端拒绝继续，而不是降级放行。'
-    : '客户端无法建立受控会话（通道不可用 / 版本不匹配 / 会话表耗尽）。没有受控通道时不允许退回"直接执行"。';
+  $('#fatalDesc').textContent = name === 'CHANNEL_UNAVAILABLE'
+    ? '客户端无法建立受控通道（串口/HTTP 不可用，或协议版本不匹配）。没有受控通道时不允许退回"直接执行"，因此 fail-closed。'
+    : '客户端无法建立受控会话（协议不匹配 / 会话表耗尽）。没有受控通道时不允许退回"直接执行"。';
 }
 
 /* ---------- 渲染工具 ---------- */
@@ -1369,8 +1370,11 @@ function bind(){
     if(!st.audit.length){ toast('审计为空'); return; }
     const e = st.audit[st.audit.length-1];
     e.outcome = e.outcome === 'ok' ? 'denied_by_user' : 'ok';
-    toast('已篡改最后一条审计（原型工具）· 下一次调用会 fail-closed');
+    toast('已篡改最后一条审计（原型工具）· 链异常只告警，不阻止调用');
     renderHuman(); render();
+  };
+  $('#hFatal').onclick = ()=>{
+    showFatal('SEC-E1001','CHANNEL_UNAVAILABLE');
   };
   $('#hFillSess').onclick = ()=>{
     let i = st.sessions.length;
