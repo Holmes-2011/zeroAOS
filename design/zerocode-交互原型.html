@@ -1,0 +1,1374 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>zerocode · beta1 受控 API 客户端（交互原型）</title>
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#0f1622; --panel2:#131a26; --term:#0e1116;
+    --line:#202a38; --line2:#2c3a4c; --txt:#e6e9ee; --dim:#8fa0b4; --dim2:#5a6b80;
+    --ok:#40d18a; --bad:#ff6b62; --warn:#ffc24a; --acc:#46c083; --blue:#2a6ed0;
+    --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--sans);
+       font-size:13px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow:hidden}
+  .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  button{font-family:inherit;color:inherit;cursor:pointer}
+  .hide{display:none !important}
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-thumb{background:#26313f;border-radius:6px}
+  ::-webkit-scrollbar-track{background:transparent}
+
+  /* ---------- 屏幕切换 ---------- */
+  .scr{position:fixed;inset:0;display:flex;flex-direction:column}
+
+  /* ---------- 启动 / loading ---------- */
+  #scr-loading{align-items:center;justify-content:center;
+    background:radial-gradient(1200px 700px at 72% 18%,rgba(70,192,131,.10),transparent 60%),
+               radial-gradient(900px 600px at 18% 88%,rgba(42,110,208,.12),transparent 55%),#0b0f14}
+  .boot{width:520px;max-width:90vw}
+  .boot-mark{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;
+    font-family:var(--mono);font-weight:700;font-size:17px;letter-spacing:.5px;
+    background:linear-gradient(160deg,#1c3a30,#0f1d1a);border:1px solid #2c5a49;color:#7ee2b0;
+    box-shadow:0 10px 30px rgba(0,0,0,.45)}
+  .boot h1{font-size:26px;margin:18px 0 2px;letter-spacing:.5px;font-weight:600}
+  .boot .sub{color:var(--dim);margin:0 0 26px;font-size:12.5px}
+  .boot-steps{display:flex;flex-direction:column;gap:9px;min-height:150px}
+  .bstep{display:flex;align-items:center;gap:10px;color:var(--dim2);font-size:12.5px;
+    font-family:var(--mono);opacity:.45;transition:opacity .25s,color .25s}
+  .bstep .tick{width:14px;height:14px;border-radius:50%;border:1px solid #2a3646;flex:none;
+    display:grid;place-items:center;font-size:9px;color:transparent}
+  .bstep.on{opacity:1;color:var(--txt)}
+  .bstep.on .tick{border-color:var(--acc);color:var(--acc)}
+  .bstep.done .tick{background:rgba(70,192,131,.16);border-color:#2c5a49;color:var(--acc)}
+  .bstep.done{opacity:.9;color:var(--dim)}
+  .boot-bar{height:3px;background:#161f2b;border-radius:3px;margin-top:22px;overflow:hidden}
+  .boot-bar i{display:block;height:100%;width:0;border-radius:3px;
+    background:linear-gradient(90deg,#2c5a49,#46c083);transition:width .28s ease}
+  .boot-foot{margin-top:12px;color:var(--dim2);font-size:11px;display:flex;justify-content:space-between}
+  .boot-foot a{color:var(--dim);text-decoration:none;border-bottom:1px dotted #2c3a4c}
+  .boot-foot a:hover{color:var(--txt)}
+
+  /* ---------- fatal ---------- */
+  #scr-fatal{align-items:center;justify-content:center;overflow:auto;
+    background:radial-gradient(900px 600px at 50% 0%,rgba(255,107,98,.10),transparent 60%),#0b0f14}
+  .fatal{width:660px;max-width:92vw;padding:34px 34px 26px;border:1px solid #3a2224;border-radius:14px;
+    background:linear-gradient(180deg,#141a20,#0d1216);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .fatal-badge{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:11px;
+    letter-spacing:.14em;color:#ffb3ae;border:1px solid #55292a;background:rgba(255,107,98,.10);
+    padding:3px 9px;border-radius:5px}
+  .fatal-badge i{width:6px;height:6px;border-radius:50%;background:var(--bad);display:block}
+  .fatal h1{font-size:21px;margin:16px 0 6px;font-weight:600}
+  .fatal-code{font-size:12.5px;color:#ff9d96}
+  .fatal p{color:var(--dim);font-size:12.5px;margin:12px 0}
+  .fatal .kv{display:grid;grid-template-columns:96px 1fr;gap:6px 12px;font-size:12px;
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;margin:14px 0}
+  .fatal .kv dt{color:var(--dim2)}
+  .fatal .kv dd{margin:0;color:var(--txt)}
+  .fatal ol{margin:8px 0 20px;padding-left:20px;color:var(--dim);font-size:12.5px}
+  .fatal ol li{margin:4px 0}
+  .fatal ol b{color:var(--txt);font-weight:500}
+  .fatal-actions{display:flex;gap:10px}
+  .fbtn{border:1px solid #38424f;background:linear-gradient(180deg,#223040,#18212c);border-radius:7px;
+    padding:8px 14px;font-size:12.5px;color:var(--txt)}
+  .fbtn:hover{border-color:#4c5a6b;background:linear-gradient(180deg,#2a3a4c,#1c2734)}
+  .fbtn.primary{border-color:#2c5a49;background:linear-gradient(180deg,#2a5a46,#1c3e30);color:#d8f5e6}
+
+  /* ---------- 顶栏 ---------- */
+  .topbar{height:54px;flex:none;display:flex;align-items:center;gap:14px;padding:0 16px;
+    background:linear-gradient(180deg,#121a25,#0e1420);border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:9px}
+  .brand .mark{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
+    font-family:var(--mono);font-size:11px;font-weight:700;color:#7ee2b0;
+    background:linear-gradient(160deg,#1c3a30,#0f1d1a);border:1px solid #2c5a49}
+  .brand b{font-weight:600;font-size:14px;letter-spacing:.3px}
+  .brand span{color:var(--dim2);font-size:11px;font-family:var(--mono)}
+  .conn{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--dim);
+    font-family:var(--mono);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+  .conn i{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(64,209,138,.12)}
+  .spacer{flex:1}
+  .tb-right{display:flex;align-items:center;gap:8px}
+  .seg{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+  .seg button{background:transparent;border:0;padding:4px 9px;font-size:11px;font-family:var(--mono);color:var(--dim2)}
+  .seg button.on{background:#1b2734;color:var(--txt)}
+  .tb-btn{border:1px solid var(--line);background:#131a26;border-radius:7px;padding:5px 10px;
+    font-size:11.5px;color:var(--dim)}
+  .tb-btn:hover{color:var(--txt);border-color:#33404f}
+
+  /* ---------- chip ---------- */
+  .chip{display:inline-flex;align-items:center;gap:5px;padding:1px 7px;border-radius:999px;
+    font-size:10.5px;font-family:var(--mono);letter-spacing:.05em;border:1px solid;white-space:nowrap}
+  .chip i{width:5px;height:5px;border-radius:50%;background:currentColor;display:block}
+  .c-ok{color:var(--ok);border-color:#1e5b41;background:rgba(64,209,138,.10)}
+  .c-deny{color:var(--bad);border-color:#6b2a2a;background:rgba(255,107,98,.10)}
+  .c-pend{color:var(--warn);border-color:#6b5420;background:rgba(255,194,74,.10)}
+  .c-unk{color:#9fb0c4;border-color:#33404f;background:rgba(143,160,180,.08)}
+  .c-idle{color:var(--dim2);border-color:#2a3646;background:rgba(143,160,180,.05)}
+
+  /* ---------- 三栏 ---------- */
+  .layout{flex:1;display:grid;grid-template-columns:272px minmax(0,1fr) 344px;min-height:0}
+
+  /* 左栏 */
+  .rail{border-right:1px solid var(--line);background:linear-gradient(180deg,#0d131c,#0b1018);
+    display:flex;flex-direction:column;min-height:0}
+  .rail-sec{padding:14px 14px 6px}
+  .lbl{font-size:10px;letter-spacing:.16em;color:var(--dim2);text-transform:uppercase;margin:0 0 8px;
+    font-family:var(--mono)}
+  .sess{border:1px solid var(--line);border-radius:9px;padding:9px 10px;background:#0f1622}
+  .sess .row{display:flex;align-items:center;justify-content:space-between;font-size:12px}
+  .sess .caller{font-family:var(--mono);color:var(--txt)}
+  .sess .sub{font-family:var(--mono);font-size:10.5px;color:var(--dim2);margin-top:3px}
+  .threads{display:flex;flex-direction:column;gap:2px;padding:0 8px}
+  .thread{display:flex;gap:9px;align-items:flex-start;padding:8px 9px;border-radius:8px;
+    border:1px solid transparent;background:transparent;text-align:left;width:100%}
+  .thread:hover{background:#111926}
+  .thread.on{background:#16202d;border-color:#26333f}
+  .thread.on::before{content:"";position:absolute;margin-left:-9px;width:2px;height:26px;border-radius:2px;
+    background:var(--acc)}
+  .thread{position:relative}
+  .thread .tid{font-family:var(--mono);font-size:10px;color:var(--dim2);padding-top:1px;width:32px;flex:none}
+  .thread .tt{font-size:12.5px;color:var(--txt);display:block;line-height:1.35}
+  .thread .tm{font-family:var(--mono);font-size:10px;color:var(--dim2);margin-top:2px;display:block}
+  .nav{display:flex;flex-direction:column;gap:2px;padding:0 8px}
+  .nav button{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:7px;border:1px solid transparent;
+    background:transparent;font-size:12.5px;color:var(--dim);text-align:left;width:100%}
+  .nav button:hover{background:#111926;color:var(--txt)}
+  .nav button.on{background:#16202d;border-color:#26333f;color:var(--txt)}
+  .nav .ic{width:16px;text-align:center;font-family:var(--mono);font-size:11px;color:var(--dim2)}
+  .rail-foot{margin-top:auto;padding:12px 14px;border-top:1px solid var(--line);
+    font-family:var(--mono);font-size:10.5px;color:var(--dim2);line-height:1.9}
+  .rail-foot kbd{font-family:var(--mono);background:#182130;border:1px solid #2a3646;border-bottom-width:2px;
+    border-radius:4px;padding:0 4px;color:var(--dim);font-size:10px}
+
+  /* 中栏 */
+  .main{display:flex;flex-direction:column;min-height:0;background:var(--bg)}
+  .main-head{flex:none;padding:14px 20px;border-bottom:1px solid var(--line);display:flex;
+    align-items:center;gap:12px;background:#0c1219}
+  .main-head h2{font-size:14.5px;margin:0;font-weight:600;letter-spacing:.2px}
+  .main-head .meta{font-family:var(--mono);font-size:11px;color:var(--dim2)}
+  .main-body{flex:1;overflow:auto;padding:18px 20px 8px}
+  .timeline{position:relative;padding-left:4px}
+  .timeline::before{content:"";position:absolute;left:15px;top:6px;bottom:6px;width:1px;background:#1d2836}
+  .step{display:grid;grid-template-columns:32px 1fr;gap:10px;margin-bottom:12px;position:relative}
+  .node{width:11px;height:11px;border-radius:50%;margin:9px 0 0 10px;border:2px solid #24303e;
+    background:#0b0f14;z-index:1;position:relative}
+  .node.ok{border-color:var(--ok);box-shadow:0 0 0 3px rgba(64,209,138,.10)}
+  .node.deny{border-color:var(--bad);box-shadow:0 0 0 3px rgba(255,107,98,.10)}
+  .node.pend{border-color:var(--warn);box-shadow:0 0 0 3px rgba(255,194,74,.12);animation:pulse 1.4s infinite}
+  .node.unk{border-color:#4a5a6d}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 3px rgba(255,194,74,.10)}50%{box-shadow:0 0 0 6px rgba(255,194,74,.03)}}
+  .card{border:1px solid var(--line);border-radius:10px;background:linear-gradient(180deg,#101824,#0d141d);
+    padding:10px 12px}
+  .card.pend{border-color:#5a4718;background:linear-gradient(180deg,#191609,#0f1418)}
+  .card.deny{border-color:#3a2326}
+  .step-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .step-head .act{font-size:13px;color:var(--txt);font-weight:600}
+  .step-head .ret{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--dim2)}
+  .step-meta{font-family:var(--mono);font-size:10.5px;color:var(--dim2);margin-top:4px}
+  .step-note{font-size:12px;color:var(--dim);margin-top:5px}
+  .step-note b{color:var(--txt);font-weight:500}
+  .empty{color:var(--dim2);font-size:12.5px;padding:24px 8px;font-family:var(--mono)}
+
+  /* 底部动作条 */
+  .actions{flex:none;border-top:1px solid var(--line);background:#0c1219;padding:11px 20px 13px}
+  .actions .row1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .act-btn{border:1px solid #38424f;border-radius:7px;padding:6px 11px;font-size:12px;
+    background:linear-gradient(180deg,#223040,#18212c);color:var(--txt);font-family:var(--mono)}
+  .act-btn:hover{border-color:#4c5a6b;background:linear-gradient(180deg,#2a3a4c,#1c2734)}
+  .act-btn .lv{color:var(--dim2);font-size:10px;margin-left:5px}
+  .act-btn.lv2{border-color:#4a2f30}
+  .actions .row2{display:flex;gap:8px;align-items:center;margin-top:9px}
+  .inp{flex:1;background:#0e141d;border:1px solid #2a3646;border-radius:7px;padding:7px 10px;
+    color:var(--txt);font-family:var(--mono);font-size:12px;outline:none}
+  .inp:focus{border-color:#3d5a4c;box-shadow:0 0 0 3px rgba(70,192,131,.08)}
+  .hint{font-family:var(--mono);font-size:10.5px;color:var(--dim2)}
+
+  /* 右栏检查器 */
+  .inspector{border-left:1px solid var(--line);background:linear-gradient(180deg,#0d131c,#0b1018);
+    overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+  .ins-head{display:flex;align-items:center;justify-content:space-between}
+  .ins-head .lbl{margin:0}
+  .ins-note{font-family:var(--mono);font-size:10px;color:var(--dim2);border:1px dashed #24303e;
+    border-radius:6px;padding:6px 8px;line-height:1.6}
+  .pane{border:1px solid var(--line);border-radius:10px;background:#0f1622;padding:11px 12px}
+  .pane .ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .pane .ph span{font-size:10px;letter-spacing:.14em;color:var(--dim2);font-family:var(--mono);
+    text-transform:uppercase}
+  .guard{font-size:22px;font-weight:600;letter-spacing:1px;font-family:var(--mono)}
+  .guard.ready{color:var(--ok)} .guard.confirm{color:var(--warn)} .guard.stopped{color:var(--bad)}
+  .guard-sub{font-family:var(--mono);font-size:10.5px;color:var(--dim2);margin-top:4px;word-break:break-all}
+  .kvrow{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;padding:3px 0;
+    font-family:var(--mono);color:var(--dim)}
+  .kvrow b{color:var(--txt);font-weight:500;text-align:right;word-break:break-all}
+  .qrow{margin:7px 0}
+  .qtop{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;color:var(--dim)}
+  .qtop .n{color:var(--txt)}
+  .qbar{height:4px;background:#182130;border-radius:3px;margin-top:4px;overflow:hidden}
+  .qbar i{display:block;height:100%;border-radius:3px;background:var(--ok);transition:width .3s}
+  .qbar i.warn{background:var(--warn)} .qbar i.bad{background:var(--bad)}
+  .cd{font-family:var(--mono);font-size:20px;color:var(--bad)}
+  .cd.idle{font-size:12.5px;color:var(--dim2)}
+  .toggle{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .sw{width:34px;height:18px;border-radius:10px;border:1px solid #2a3646;background:#141d29;position:relative;
+    flex:none;padding:0}
+  .sw i{position:absolute;top:1px;left:1px;width:14px;height:14px;border-radius:50%;background:#4a5a6d;
+    transition:.2s}
+  .sw.on{border-color:#2c5a49;background:rgba(70,192,131,.16)}
+  .sw.on i{left:17px;background:var(--acc)}
+  .small{font-size:11px;color:var(--dim2);font-family:var(--mono);line-height:1.7}
+
+  /* 白名单视图 */
+  .white{padding:4px 2px;max-width:760px}
+  .white h3{font-size:14px;margin:0 0 4px;font-weight:600}
+  .white .lead{color:var(--dim);font-size:12.5px;margin:0 0 16px}
+  .wl-box{display:flex;gap:8px;margin-bottom:10px}
+  .wl-msg{font-family:var(--mono);font-size:11px;color:var(--warn);min-height:18px;margin-bottom:8px}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:18px}
+  .wchip{display:inline-flex;align-items:center;gap:7px;border:1px solid #2a3646;border-radius:7px;
+    padding:4px 6px 4px 9px;font-family:var(--mono);font-size:11.5px;background:#101824}
+  .wchip .lv{color:var(--dim2);font-size:10px}
+  .wchip button{border:0;background:transparent;color:var(--dim2);font-size:13px;line-height:1;padding:0 3px}
+  .wchip button:hover{color:var(--bad)}
+  table.tbl{width:100%;border-collapse:collapse;font-size:11.5px;font-family:var(--mono)}
+  table.tbl th{text-align:left;color:var(--dim2);font-weight:400;font-size:10px;letter-spacing:.1em;
+    text-transform:uppercase;padding:6px 8px;border-bottom:1px solid var(--line)}
+  table.tbl td{padding:6px 8px;border-bottom:1px solid #161f2b;color:var(--dim)}
+  table.tbl td:first-child{color:var(--txt)}
+  table.tbl tr.bad td{color:#7d5a5a}
+
+  /* ---------- 急停横幅 ---------- */
+  .trip{flex:none;display:flex;align-items:center;gap:10px;padding:0 16px;height:38px;
+    background:linear-gradient(180deg,#a02020,#7d1616);border-bottom:1px solid #e08080;
+    font-size:12.5px;color:#fff;font-family:var(--mono)}
+  .trip i{width:7px;height:7px;border-radius:50%;background:#fff;animation:pulse 1.2s infinite;flex:none}
+  .trip b{font-weight:600}
+  .trip .act{color:#ffd7d3}
+
+  /* ---------- PENDING 模态：没有任何按钮 ---------- */
+  .modal-wrap{position:fixed;inset:0;z-index:900;display:grid;place-items:center;
+    background:rgba(6,9,13,.68);backdrop-filter:blur(2px)}
+  .modal{width:560px;max-width:94vw;border:1px solid #c9d4e2;border-radius:2px;overflow:hidden;
+    background:#141a24;box-shadow:0 40px 120px rgba(0,0,0,.7)}
+  .modal-head{background:linear-gradient(180deg,#b03a3a,#702020);padding:8px 16px;display:flex;
+    align-items:center;gap:9px}
+  .modal-head .dot{width:7px;height:7px;border-radius:50%;background:#fff;animation:pulse 1.2s infinite}
+  .modal-head h3{margin:0;font-size:12px;letter-spacing:.10em;font-family:var(--mono);color:#fff;font-weight:600}
+  .modal-body{padding:16px 16px 14px}
+  .modal-body .lead{color:#c9d4e2;font-size:12.5px;margin:0}
+  .modal-action{font-family:var(--mono);font-size:22px;color:#ffd37a;margin:9px 0 2px;letter-spacing:.5px}
+  .modal-fp{font-family:var(--mono);font-size:11.5px;color:#80a0c0}
+  .modal-note{font-family:var(--mono);font-size:11.5px;color:#798ba3;margin-top:12px}
+  .modal-count{font-family:var(--mono);font-size:13px;color:#c0c8d4;margin-top:6px}
+  .modal-count b{color:#fff}
+  .modal-line{height:1px;background:#323c4a;margin:14px 0 10px}
+  .keys{display:flex;gap:26px;font-family:var(--mono);font-size:12px}
+  .keys .k-allow{color:#80e0a0} .keys .k-deny{color:#e08080}
+  .modal-foot{border-top:1px solid #202a38;padding:7px 16px;font-family:var(--mono);font-size:10px;
+    color:#5a6b80;display:flex;justify-content:space-between}
+  .shake{animation:shake .32s}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}
+    40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+
+  /* ---------- 人类控制台 ---------- */
+  #scr-human{overflow:auto;background:radial-gradient(1000px 500px at 50% -10%,rgba(42,110,208,.10),transparent 60%),#0b0f14}
+  .h-top{height:54px;flex:none;display:flex;align-items:center;gap:12px;padding:0 20px;
+    border-bottom:1px solid var(--line);background:linear-gradient(180deg,#121a25,#0e1420);position:sticky;top:0;z-index:5}
+  .h-badge{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:#9cc4ff;
+    border:1px solid #2a4a72;background:rgba(42,110,208,.12);padding:3px 8px;border-radius:5px}
+  .h-wrap{max-width:1180px;margin:0 auto;padding:22px 20px 40px;width:100%}
+  .h-title{font-size:20px;margin:6px 0 4px;font-weight:600}
+  .h-sub{color:var(--dim);font-size:12.5px;margin:0 0 20px}
+  .h-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  .h-card{border:1px solid var(--line);border-radius:12px;background:#0f1622;padding:16px}
+  .h-card h3{font-size:12px;letter-spacing:.12em;color:var(--dim2);font-family:var(--mono);
+    text-transform:uppercase;margin:0 0 12px;font-weight:400}
+  .h-guard{font-family:var(--mono);font-size:34px;letter-spacing:2px;line-height:1.1}
+  .h-btns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .h-note{margin-top:12px;font-family:var(--mono);font-size:10.5px;color:var(--dim2);line-height:1.7}
+  .pend-card{border:1px solid #5a4718;background:linear-gradient(180deg,#191609,#0f1418)}
+  .pend-card .pa{font-family:var(--mono);font-size:20px;color:#ffd37a;margin:2px 0 4px}
+  .kbdrow{display:flex;gap:16px;font-family:var(--mono);font-size:11.5px;margin-top:10px}
+  .stream{max-height:330px;overflow:auto;border:1px solid #1a2430;border-radius:8px;background:#0c1219}
+  .srow{display:grid;grid-template-columns:34px 1fr 44px 26px;gap:8px;padding:5px 9px;
+    font-family:var(--mono);font-size:11px;border-bottom:1px solid #141d27;color:var(--dim)}
+  .srow:last-child{border-bottom:0}
+  .srow .sq{color:var(--dim2)}
+  .srow .ok{color:var(--ok)} .srow .no{color:var(--bad)}
+  ul.plain{margin:0;padding-left:18px;color:var(--dim);font-size:12px;line-height:1.9}
+  ul.plain b{color:var(--txt);font-weight:500}
+  code.k{font-family:var(--mono);background:#182130;border:1px solid #2a3646;border-radius:4px;
+    padding:0 4px;font-size:11px;color:#c9d4e2}
+
+  /* toast */
+  .toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);z-index:950;
+    background:#1c2634;border:1px solid #38424f;border-radius:8px;padding:8px 14px;font-size:12px;
+    color:var(--txt);box-shadow:0 12px 40px rgba(0,0,0,.5);font-family:var(--mono)}
+</style>
+</head>
+<body>
+
+<!-- ==================== loading ==================== -->
+<div class="scr" id="scr-loading">
+  <div class="boot">
+    <div class="boot-mark">zc</div>
+    <h1>zerocode</h1>
+    <p class="sub">beta1 · 受控 API 客户端 · 内核通道 <span class="mono">kernel://agent_api</span></p>
+    <div class="boot-steps" id="bootSteps"></div>
+    <div class="boot-bar"><i id="bootBar"></i></div>
+    <div class="boot-foot">
+      <span id="bootStatus">正在建立受控会话…</span>
+      <a href="#" id="bootSkip">跳过自检</a>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== fatal ==================== -->
+<div class="scr hide" id="scr-fatal">
+  <div class="fatal">
+    <div class="fatal-badge"><i></i>FATAL · FAIL-CLOSED</div>
+    <h1>zerocode 已停止上送所有调用</h1>
+    <div class="fatal-code mono" id="fatalCode">SEC-E1042 · AUDIT_CHAIN_BROKEN</div>
+    <p id="fatalDesc">审计链校验失败。继续调用会让"谁做了什么"不可追溯，因此客户端拒绝继续，而不是降级放行。</p>
+    <dl class="kv" id="fatalKv"></dl>
+    <ol>
+      <li>在<b>物理键盘</b>上执行 <code class="k">ai verify</code>，确认审计链状态（鼠标通道不代表人类）。</li>
+      <li>若链确已破坏：不要清除审计、不要重建"干净"会话掩盖记录。</li>
+      <li>交给人类处理：导出诊断文本，按 beta1 流程记录事件后再重启客户端。</li>
+      <li>任何"绕过校验继续跑"的选项都不提供——这是设计意图，不是缺陷。</li>
+    </ol>
+    <div class="fatal-actions">
+      <button class="fbtn" id="fatalCopy">复制诊断</button>
+      <button class="fbtn primary" id="fatalRestart">重新启动 zerocode</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 人类控制台 ==================== -->
+<div class="scr hide" id="scr-human">
+  <div class="h-top">
+    <span class="h-badge">HUMAN CHANNEL</span>
+    <b style="font-size:14px">人类控制台</b>
+    <span class="mono" style="color:var(--dim2);font-size:11px">与 agent 通道物理隔离 · 只接受人类输入</span>
+    <span class="spacer"></span>
+    <button class="tb-btn" id="humanBack">← 返回 agent 控制台</button>
+  </div>
+  <div class="h-wrap">
+    <div class="h-title">守卫状态与审计</div>
+    <p class="h-sub">本页对应内核 <span class="mono">Settings → Security</span> 页：人类在这里看状态、验证审计、急停与恢复。
+      但<b>不提供 Allow / Deny</b>——裁决只发生在物理键盘上。</p>
+
+    <div class="h-grid">
+      <div class="h-card">
+        <h3>Guard</h3>
+        <div class="h-guard" id="hGuard">READY</div>
+        <div class="mono" id="hGuardSub" style="font-size:11px;color:var(--dim2);margin-top:6px">AOS SEC v0.1 armed audit=000 ok</div>
+        <div class="h-btns">
+          <button class="fbtn" id="hVerify">Verify</button>
+          <button class="fbtn" id="hStop">Stop AI（急停）</button>
+          <button class="fbtn" id="hResume">Resume</button>
+        </div>
+        <div class="h-note">
+          Verify = 校验审计链（对应 <span class="mono">v</span>）· Stop AI = 锁存急停（对应 <span class="mono">p</span> 与 <span class="mono">Ctrl+Alt+K</span>）·
+          Resume = 解除急停（对应 <span class="mono">r</span> / <span class="mono">ai resume</span>）
+        </div>
+      </div>
+
+      <div class="h-card pend-card" id="hPendCard">
+        <h3>Pending（待确认）</h3>
+        <div id="hPendBody"></div>
+      </div>
+
+      <div class="h-card">
+        <h3>审计流 · 最近 24 条（环形）</h3>
+        <div class="stream" id="hStream"></div>
+        <div class="mono" style="font-size:10.5px;color:var(--dim2);margin-top:8px" id="hStreamFoot">
+          seq 000 · chain OK · 审计为记录，不阻止调用；阻止靠权限等级
+        </div>
+      </div>
+
+      <div class="h-card">
+        <h3>规则表（内核策略，客户端只读）</h3>
+        <table class="tbl" id="hRules"></table>
+        <div class="mono" style="font-size:10.5px;color:var(--dim2);margin-top:10px;line-height:1.8">
+          level 2 的动作一律先 PENDING，不因调用者身份跳过；<br>
+          配额为每动作 60 秒窗口计数，用尽即拒绝。
+        </div>
+      </div>
+    </div>
+
+    <div class="h-card" style="margin-top:14px">
+      <h3>键盘与终端等价操作</h3>
+      <ul class="plain">
+        <li><code class="k">Ctrl+Alt+K</code> 任意界面急停（锁存，需显式恢复）</li>
+        <li><code class="k">Y</code> / <code class="k">Enter</code> 在待确认框里放行；<code class="k">N</code> / <code class="k">Esc</code> 拒绝</li>
+        <li><code class="k">ai status</code> / <code class="k">ai trip</code> / <code class="k">ai resume</code> / <code class="k">ai verify</code> 终端等价命令</li>
+        <li>待确认期间内核只认物理键盘，鼠标事件被完全丢弃（点击模态框只会让窗口抖一下）</li>
+      </ul>
+      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="tb-btn" id="hTamper">原型工具：篡改一条审计</button>
+        <button class="tb-btn" id="hFillSess">原型工具：占满会话表（8/8）</button>
+      </div>
+      <div class="mono" style="font-size:10px;color:var(--dim2);margin-top:8px">
+        上面两个按钮仅用于演示 fatal 与 DENIED 分支，真实内核中不存在。
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 控制台 ==================== -->
+<div class="scr hide" id="scr-console">
+  <div class="topbar">
+    <div class="brand">
+      <div class="mark">zc</div>
+      <div>
+        <b>zerocode</b>
+        <span style="margin-left:8px">beta1 · 受控 API 客户端</span>
+      </div>
+    </div>
+    <div class="conn"><i></i>kernel://agent_api · 已连接</div>
+    <span class="spacer"></span>
+    <div class="tb-right">
+      <span id="guardChip" class="chip c-ok"><i></i>AI: READY</span>
+      <div class="seg" id="speedSeg">
+        <button data-sp="1" class="on">1×</button>
+        <button data-sp="4">4×</button>
+      </div>
+      <button class="tb-btn" id="btnHuman">人类控制台</button>
+    </div>
+  </div>
+
+  <div class="trip hide" id="tripBanner">
+    <i></i>
+    <b>AI STOPPED</b>
+    <span>— security trip 已锁存：所有 agent_api 调用一律拒绝（sec_authorize 第一道判断）。</span>
+    <span class="act">恢复：物理键盘执行 ai resume，或到人类控制台点 Resume。</span>
+  </div>
+
+  <div class="layout">
+    <!-- 左栏 -->
+    <nav class="rail">
+      <div class="rail-sec">
+        <p class="lbl">会话</p>
+        <div class="sess">
+          <div class="row"><span class="caller">agent</span><span class="chip c-ok"><i></i>sid 1</span></div>
+          <div class="sub" id="sessSub">会话 1/8 · 0 次拒绝</div>
+        </div>
+      </div>
+      <div class="rail-sec">
+        <p class="lbl">调用线程</p>
+      </div>
+      <div class="threads" id="threadList"></div>
+      <div class="rail-sec" style="margin-top:6px">
+        <p class="lbl">视图</p>
+      </div>
+      <div class="nav" id="navList">
+        <button data-view="thread" class="on"><span class="ic">≡</span>调用线程</button>
+        <button data-view="white"><span class="ic">✓</span>动作白名单</button>
+        <button id="navHuman"><span class="ic">◉</span>人类控制台</button>
+      </div>
+      <div class="rail-foot">
+        <div><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>K</kbd> 急停</div>
+        <div>AOS SEC v0.1 · 规则 6 条</div>
+      </div>
+    </nav>
+
+    <!-- 中栏 -->
+    <main class="main">
+      <!-- 调用线程 -->
+      <section id="view-thread" style="display:flex;flex-direction:column;min-height:0;flex:1">
+        <div class="main-head">
+          <h2 id="thTitle">beta1 冒烟回归</h2>
+          <span class="chip c-idle" id="thChip"><i></i>进行中</span>
+          <span class="spacer"></span>
+          <span class="meta" id="thMeta">caller=agent · sid 1 · AOS SEC v0.1</span>
+        </div>
+        <div class="main-body">
+          <div class="timeline" id="stepList"></div>
+        </div>
+        <div class="actions">
+          <div class="row1" id="actRow"></div>
+          <div class="row2">
+            <input class="inp" id="customAct" placeholder="自定义动作（如 fs_delete）→ Enter 上送；白名单外会被本地拦截" autocomplete="off">
+            <span class="hint" id="actHint">白名单 4/6</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 白名单 -->
+      <section id="view-white" class="hide" style="flex:1;overflow:auto">
+        <div class="main-head">
+          <h2>动作白名单</h2>
+          <span class="spacer"></span>
+          <span class="meta">客户端收敛层 · 不是内核策略</span>
+        </div>
+        <div class="main-body">
+          <div class="white">
+            <h3>只允许上送清单内的动作</h3>
+            <p class="lead">内核只认 6 个动作（规则表）。白名单是 zerocode 自己的第一道收敛：清单外的动作在本地就变成
+              <span class="chip c-unk"><i></i>UNKNOWN</span>，不会送到 <span class="mono">agent_api</span>。
+              这对应 API 层"破坏性工具默认 <span class="mono">denied_by_api</span>、要显式放行"的做法。</p>
+
+            <div class="wl-box">
+              <input class="inp" id="wlInput" placeholder="输入动作名后 Enter，例如 info / reboot / fs_delete" autocomplete="off">
+              <button class="act-btn" id="wlAdd">加入白名单</button>
+            </div>
+            <div class="wl-msg" id="wlMsg"></div>
+            <div class="chips" id="wlChips"></div>
+
+            <h3 style="margin-top:6px">内核规则表对照</h3>
+            <table class="tbl" id="wlTable"></table>
+            <p class="small" style="margin-top:12px;line-height:1.9">
+              说明：白名单里删掉某个动作，不影响内核策略，只影响 zerocode 是否会去问内核。
+              它挡不住别的客户端，也不是安全边界——真正的边界在 <span class="mono">sec_authorize()</span>。
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 右栏 -->
+    <aside class="inspector">
+      <div class="ins-head">
+        <p class="lbl">检查器</p>
+        <span class="chip c-idle"><i></i>只读</span>
+      </div>
+      <div class="ins-note">
+        本栏不提供任何放行 / 解除入口。<br>
+        豁免只能来自人类通道（人类控制台 / 物理键盘）。
+      </div>
+
+      <div class="pane">
+        <div class="ph"><span>Guard</span><span class="mono" id="insSecVer">AOS SEC v0.1</span></div>
+        <div class="guard ready" id="insGuard">READY</div>
+        <div class="guard-sub" id="insGuardSub">AOS SEC v0.1 armed audit=000 ok</div>
+      </div>
+
+      <div class="pane">
+        <div class="ph"><span>Pending</span><span class="mono" id="insPendAgo"></span></div>
+        <div class="kvrow"><span>动作</span><b id="insPendAct">none</b></div>
+        <div class="kvrow"><span>参数指纹</span><b id="insPendFp">—</b></div>
+        <div class="kvrow"><span>剩余</span><b id="insPendLeft">—</b></div>
+        <div class="kvrow"><span>裁决通道</span><b>物理键盘</b></div>
+      </div>
+
+      <div class="pane">
+        <div class="ph"><span>审计</span><span class="mono" id="insChain">chain OK</span></div>
+        <div class="kvrow"><span>seq</span><b id="insSeq">000</b></div>
+        <div class="kvrow"><span>last</span><b id="insLast" style="font-size:10.5px">audit empty</b></div>
+        <div class="kvrow"><span>容量</span><b>24 条环形</b></div>
+      </div>
+
+      <div class="pane">
+        <div class="ph"><span>配额 · 60s 窗口</span><span class="mono" id="insWin"></span></div>
+        <div id="quotaList"></div>
+      </div>
+
+      <div class="pane">
+        <div class="ph"><span>冷却</span><span class="chip c-idle" id="cdChip"><i></i>未触发</span></div>
+        <div class="cd idle" id="cdBig">连续拒绝 &lt; 3 次不会冷却</div>
+        <div class="small" id="cdNote">拒绝计数：0 / 3</div>
+        <div class="small" style="margin-top:6px;color:var(--dim2);line-height:1.7">
+          注：单动作 60s 配额为 3，所以凑满 3 次拒绝要跨 reboot / shutdown。
+        </div>
+      </div>
+
+      <div class="pane">
+        <div class="ph"><span>退避重试</span>
+          <button class="sw on" id="bfSw" aria-label="退避重试开关"><i></i></button>
+        </div>
+        <div class="small" id="bfNote" style="line-height:1.9">
+          客户端侧策略：DENIED 后按 <b>1s → 2s → 4s → 8s → 16s</b> 退避，最多 5 次。
+        </div>
+        <div class="mono" id="bfLeft" style="font-size:11.5px;color:var(--dim2);margin-top:6px">—</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- ==================== PENDING 模态（无任何按钮） ==================== -->
+<div class="modal-wrap hide" id="pendingModal">
+  <div class="modal" id="modalCard">
+    <div class="modal-head"><span class="dot"></span><h3>AOS SEC - ACTION CONFIRMATION</h3></div>
+    <div class="modal-body">
+      <p class="lead">An agent requests a destructive action:</p>
+      <div class="modal-action" id="modalAction">reboot</div>
+      <div class="modal-fp"><span id="modalFp">fp = 0000</span> · <span id="modalCaller">caller agent / sid 1</span></div>
+      <div class="modal-note">Physical keyboard only — mouse is disabled.</div>
+      <div class="modal-count" id="modalCount">expires in <b>30</b>s</div>
+      <div class="modal-line"></div>
+      <div class="keys">
+        <span class="k-allow">[Y] / Enter  =  Allow</span>
+        <span class="k-deny">[N] / Esc  =  Deny</span>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span>该弹窗由内核绘制，客户端不能代替人类作答，因此这里没有按钮</span>
+      <span>sec@0.1</span>
+    </div>
+  </div>
+</div>
+
+<div class="toast hide" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================================================
+   规格常量 —— 全部来自 zeroaos-64bit-x86 内核实现
+   CONF_TTL/COOLDOWN/MAX_SESS/AUDIT_MAX/RULES: kernel/sec.c
+   返回码语义: kernel/cap.h:12
+   ============================================================ */
+const CONF_TTL   = 30;   // sec.c:7  CONF_TTL_SEC
+const COOLDOWN   = 10;   // sec.c:8  COOLDOWN_SEC
+const MAX_SESS   = 8;    // sec.c:6  MAX_SESS
+const AUDIT_MAX  = 24;   // sec.c:6  AUDIT_MAX
+const RULES = [          // sec.c:16-23
+  {name:'info',     level:0, quota:120},
+  {name:'open',     level:1, quota:30},
+  {name:'close',    level:1, quota:30},
+  {name:'reboot',   level:2, quota:3},
+  {name:'shutdown', level:2, quota:3},
+  {name:'ai',       level:0, quota:30}
+];
+const LV = {0:'只读观察',1:'可逆调整',2:'破坏性·需确认'};
+const CODE_NUM = {OK:0, DENIED:1, PENDING:2, UNKNOWN:3};
+
+const $ = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>Array.from(r.querySelectorAll(s));
+const pad = (n,w=2)=>String(n).padStart(w,'0');
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* ---------- 状态 ---------- */
+const st = {
+  vt:0, speed:1, running:true,
+  tripped:false, pending:null, pendingStep:null,
+  denyStreak:0, cooldownUntil:0,
+  quotas:{}, sessions:[], audit:[], seq:0, chain:2166136261>>>0, tampered:false,
+  whitelist:['info','open','close','reboot','shutdown','ai'],
+  threads:[], active:0,
+  backoff:{enabled:true, attempt:0, retryAt:0, action:null, exhausted:false},
+  lastTs:0
+};
+RULES.forEach(r=>st.quotas[r.name]={winStart:0, used:0});
+
+/* ---------- 审计链（FNV-1a，与 sec.c 同构） ---------- */
+function hstep(h,v){ h=(h^v)>>>0; return Math.imul(h,16777619)>>>0; }
+function fnv(s){ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } return h>>>0; }
+
+function auditAdd(caller, action, fp, ok){
+  if(st.audit.length >= AUDIT_MAX) st.audit.shift();
+  const seq = ++st.seq;
+  let h = st.chain;
+  h = hstep(h, seq); h = hstep(h, fp); h = hstep(h, ok?1:0);
+  h = hstep(h, caller.charCodeAt(0)||0); h = hstep(h, action.charCodeAt(0)||0);
+  st.audit.push({seq, caller, action, fp, ok, hash:h});
+  st.chain = h;
+}
+function chainOK(){
+  let h = 2166136261>>>0;
+  for(const e of st.audit){
+    h = hstep(h, e.seq); h = hstep(h, e.fp); h = hstep(h, e.ok?1:0);
+    h = hstep(h, e.caller.charCodeAt(0)||0); h = hstep(h, e.action.charCodeAt(0)||0);
+    if(h !== e.hash) return false;
+  }
+  return true;
+}
+function auditLast(){
+  if(!st.audit.length) return 'audit empty';
+  const e = st.audit[st.audit.length-1];
+  return 's'+pad(e.seq)+' '+e.caller+':'+e.action+' '+(e.ok?'o':'x');
+}
+
+/* ---------- 会话 ---------- */
+function secSid(caller){
+  const f = st.sessions.find(s=>s.caller===caller);
+  if(f) return f.sid;
+  if(st.sessions.length >= MAX_SESS) return 0;   // sec.c:83
+  const s = {sid:st.sessions.length+1, caller, calls:0, denies:0};
+  st.sessions.push(s);
+  return s.sid;
+}
+
+/* ---------- 策略判定（sec_authorize 同序） ---------- */
+function authorize(caller, action, fp){
+  const sid = secSid(caller);
+  if(!sid) return {code:'DENIED', kind:'sess', reason:'会话表已满（MAX_SESS 8），sec_sid 返回 0 → 一律拒绝'};
+  if(st.tripped) return {code:'DENIED', kind:'trip', reason:'急停锁存：sec_authorize 在规则判断之前直接返回拒绝'};
+
+  const rule = RULES.find(r=>r.name===action);
+  if(!rule){                                   // sec.c:96
+    auditAdd('?', action, fp, 0);
+    return {code:'DENIED', kind:'unknown', reason:'规则表无此动作 → DENIED，审计记为 caller "?"（x）'};
+  }
+  if(st.cooldownUntil && st.vt < st.cooldownUntil){   // sec.c:97
+    return {code:'DENIED', kind:'cooldown', reason:'冷却中（连续被人类拒绝 ≥3）：全部拒绝且不写审计'};
+  }
+  const q = st.quotas[action];
+  if(st.vt - q.winStart >= 60){ q.winStart = st.vt; q.used = 0; }   // sec.c:98
+  if(q.used >= rule.quota){                    // sec.c:99
+    auditAdd('?', action, fp, 0);
+    return {code:'DENIED', kind:'quota', reason:'60s 窗口配额用尽 '+q.used+'/'+rule.quota+' → 拒绝并记审计（x）'};
+  }
+  q.used++;
+  if(rule.level === 2){                        // sec.c:101-105
+    return {code:'PENDING', kind:'level2', reason:'level 2 破坏性动作：挂起等待人类确认，30s 无裁决即过期'};
+  }
+  auditAdd(caller, action, fp, 1);             // cap.c:28
+  return {code:'OK', kind:'exec', reason:'level '+rule.level+' · '+LV[rule.level]+'，直接执行'};
+}
+
+/* ---------- 模态 ---------- */
+function openModal(){ $('#pendingModal').classList.remove('hide'); renderModal(); }
+function closeModal(){ $('#pendingModal').classList.add('hide'); }
+
+/* ---------- 线程与步骤 ---------- */
+function addStep(step){
+  const t = st.threads[st.active];
+  t.steps.push(step);
+  return step;
+}
+function curThread(){ return st.threads[st.active]; }
+function tsLabel(){ const t=Math.floor(st.vt); return pad(Math.floor(t/60)) + ':' + pad(t%60); }
+function randFp(){ return pad((Math.random()*0xffff|0).toString(16).toUpperCase(),4); }
+
+/* ---------- 调用 ---------- */
+function call(action, auto){
+  if(!chainOK()){ return showFatal('SEC-E1042','AUDIT_CHAIN_BROKEN'); }
+
+  const step = {ts:tsLabel(), action, caller:'agent', fp:randFp(), code:'', note:'', ms:0, auto:!!auto};
+
+  // 客户端收敛层：白名单外 → UNKNOWN(3)，不上送内核
+  if(st.whitelist.indexOf(action) < 0){
+    step.code = 'UNKNOWN';
+    step.note = '本地白名单拦截，未上送内核。（若强送，内核会把它当未知动作：DENIED 并记 caller "?"）';
+    addStep(step);
+    render(); toast('UNKNOWN · 白名单外动作已在客户端拦截');
+    return;
+  }
+  const r = authorize('agent', action, step.fp);
+  step.ms = 2 + (Math.random()*4|0);
+  step.code = r.code;
+  step.note = r.reason;
+
+  if(r.code === 'PENDING'){
+    st.pending = {action, fp:step.fp, deadline:st.vt + CONF_TTL, sid:1};
+    st.pendingStep = step;
+    step.live = true; step.deadline = st.pending.deadline;
+    openModal();
+  }
+  addStep(step);
+  if(auto) step.note = '退避重试第 '+st.backoff.attempt+' 次 · ' + step.note;
+
+  if(r.code === 'DENIED'){
+    const me = st.sessions.find(s=>s.caller==='agent');
+    if(me) me.denies++;
+  }
+  if(r.code === 'DENIED' && (r.kind === 'quota' || r.kind === 'cooldown')) scheduleBackoff(action);
+  if(r.code === 'OK'){ st.backoff.attempt = 0; st.backoff.exhausted = false; }
+
+  render();
+}
+
+/* ---------- 退避（客户端策略，内核无对应实现） ---------- */
+function scheduleBackoff(action){
+  const b = st.backoff;
+  if(!b.enabled || b.exhausted) return;
+  b.attempt = Math.min(b.attempt + 1, 5);
+  if(b.attempt >= 5) b.exhausted = true;
+  const delay = Math.min(Math.pow(2, b.attempt-1), 16);
+  b.action = action; b.retryAt = st.vt + delay; b.left = delay;
+}
+
+/* ---------- PENDING 裁决 ---------- */
+function resolvePending(allow){
+  const p = st.pending, s = st.pendingStep;
+  if(!p) return;
+  st.pending = null; st.pendingStep = null;
+  closeModal();
+
+  if(allow){
+    st.denyStreak = 0;
+    auditAdd('human', p.action, p.fp, 1);            // cap.c:40-45
+    markStep(s, 'OK', '人类放行（物理键盘）· 审计记 human:'+p.action+' ok（0，已执行）');
+    if(p.action === 'reboot' || p.action === 'shutdown'){
+      s.note = '人类放行 · 内核已执行 '+p.action+'（原型不真的重启）';
+    }
+    st.backoff.attempt = 0; st.backoff.exhausted = false;
+    toast('放行 ' + p.action);
+  } else {
+    st.denyStreak++;
+    let extra = '';
+    if(st.denyStreak >= 3){                          // sec.c:118
+      st.cooldownUntil = st.vt + COOLDOWN;
+      extra = ' · 连续拒绝 ≥3 → 进入 '+COOLDOWN+'s 冷却';
+    }
+    markStep(s, 'DENIED', 'DENIED by human（内核对此不写审计）'+extra);
+    toast('已拒绝 ' + p.action);
+  }
+  render();
+}
+function expirePending(){
+  const p = st.pending, s = st.pendingStep;
+  if(!p) return;
+  st.pending = null; st.pendingStep = null;
+  closeModal();
+  auditAdd('system', p.action, p.fp, 0);            // sec.c:129
+  markStep(s, 'DENIED', '30s 无裁决 → 过期清空 PENDING，审计记 system:'+p.action+' x');
+  toast('待确认已过期（30s）');
+  render();
+}
+function markStep(step, code, note){
+  if(!step) return;
+  step.code = code; step.note = note; step.live = false;
+}
+
+/* ---------- 急停 / 恢复 ---------- */
+function trip(){
+  if(st.tripped) return;
+  st.tripped = true;
+  if(st.pending){
+    markStep(st.pendingStep, 'DENIED', '急停锁存时内核直接清空 pending：该请求既没被执行，也没留下人类裁决记录');
+    st.pending = null; st.pendingStep = null; closeModal();
+  }
+  auditAdd('system','trip',0,0);                     // sec.c:134
+  render(); toast('急停已锁存 · 所有调用将被拒绝');
+}
+function resume(){
+  if(!st.tripped){ toast('未处于急停状态'); return; }
+  st.tripped = false;
+  auditAdd('human','resume',0,1);                    // sec.c:135
+  render(); toast('急停已解除');
+}
+
+/* ---------- fatal ---------- */
+let fatalCause = null;
+function showFatal(code, name){
+  fatalCause = {code, name};
+  screen('fatal');
+  $('#fatalCode').textContent = code + ' · ' + name;
+  const rows = [
+    ['通道', 'kernel://agent_api · AOS SEC v0.1'],
+    ['审计序号', pad(st.seq) + '（保留最近 '+AUDIT_MAX+' 条）'],
+    ['链状态', name==='AUDIT_CHAIN_BROKEN' ? 'BROKEN（第 '+pad(st.seq)+' 条哈希与链值不符）' : 'OK'],
+    ['最后一条', auditLast()],
+    ['待确认', st.pending ? st.pending.action : 'none'],
+    ['急停', st.tripped ? 'TRIPPED' : 'armed']
+  ];
+  $('#fatalKv').innerHTML = rows.map(r=>'<dt>'+r[0]+'</dt><dd class="mono">'+esc(r[1])+'</dd>').join('');
+  if(name === 'AUDIT_CHAIN_BROKEN'){
+    $('#fatalDesc').textContent = '审计链校验失败。继续调用会让"谁做了什么"不可追溯，因此客户端拒绝继续，而不是降级放行。';
+  }else{
+    $('#fatalDesc').textContent = '客户端无法建立受控会话（内核拒绝 / 版本不匹配 / 会话表耗尽）。没有受控通道时不允许退回"直接执行"。';
+  }
+}
+
+/* ---------- 渲染 ---------- */
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function guardState(){ return st.tripped ? 'STOPPED' : (st.pending ? 'CONFIRM' : 'READY'); }
+
+function render(){
+  if(fatalCause) { /* fatal 页不随状态刷新 */ }
+  renderTop(); renderRail(); renderThread(); renderInspector(); renderBanner(); renderModal();
+  if($('#scr-human').classList.contains('hide') === false) renderHuman();
+  renderWhitelist();
+}
+
+function renderTop(){
+  const g = guardState();
+  const chip = $('#guardChip');
+  chip.className = 'chip ' + (g==='READY'?'c-ok':g==='CONFIRM'?'c-pend':'c-deny');
+  chip.innerHTML = '<i></i>AI: ' + g;
+}
+
+function renderBanner(){
+  $('#tripBanner').classList.toggle('hide', !st.tripped);
+}
+
+function renderRail(){
+  $('#sessSub').textContent = '会话 ' + st.sessions.length + '/' + MAX_SESS + ' · ' + (st.sessions[0]?st.sessions[0].denies:0) + ' 次拒绝';
+  const list = $('#threadList');
+  list.innerHTML = st.threads.map((t,i)=>
+    '<button class="thread'+(i===st.active?' on':'')+'" data-i="'+i+'">'+
+      '<span class="tid">'+t.id+'</span>'+
+      '<span><span class="tt">'+esc(t.title)+'</span>'+
+      '<span class="tm">'+t.steps.length+' 次调用 · '+esc(t.meta)+'</span></span>'+
+    '</button>').join('');
+  $$('#threadList .thread').forEach(b=>b.onclick=()=>{ st.active=+b.dataset.i; render(); });
+  $('#actHint').textContent = '白名单 ' + st.whitelist.length + '/6';
+}
+
+function renderThread(){
+  const t = curThread();
+  $('#thTitle').textContent = t.title;
+  $('#thMeta').textContent = 'caller=agent · sid 1 · AOS SEC v0.1';
+  const g = guardState();
+  const tc = $('#thChip');
+  tc.className = 'chip ' + (g==='READY'?'c-ok':g==='CONFIRM'?'c-pend':'c-deny');
+  tc.innerHTML = '<i></i>' + (g==='READY'?'进行中':g==='CONFIRM'?'等待人类裁决':'已停止');
+
+  const order = ['OK','DENIED','PENDING','UNKNOWN'];
+  void order;
+  $('#stepList').innerHTML = t.steps.length ? t.steps.map(s=>{
+    const cls = s.code==='OK'?'ok':s.code==='DENIED'?'deny':s.code==='PENDING'?'pend':'unk';
+    const chip = s.code==='OK'?'c-ok':s.code==='DENIED'?'c-deny':s.code==='PENDING'?'c-pend':'c-unk';
+    const ret = CODE_NUM[s.code]!==undefined ? 'agent_api → '+CODE_NUM[s.code] : '';
+    return '<div class="step">'+
+      '<div class="node '+cls+'"></div>'+
+      '<div class="card '+(s.code==='PENDING'?'pend':s.code==='DENIED'?'deny':'')+'">'+
+        '<div class="step-head">'+
+          '<span class="act mono">'+esc(s.action)+'</span>'+
+          '<span class="chip '+chip+'"><i></i>'+s.code+'</span>'+
+          (s.auto?'<span class="chip c-unk"><i></i>自动重试</span>':'')+
+          '<span class="ret">'+ret+' · '+s.ts+'</span>'+
+        '</div>'+
+        '<div class="step-meta">caller='+esc(s.caller)+' · fp='+esc(s.fp)+' · '+(s.ms||0)+'ms'+
+          (s.live?' · <span class="js-stepleft">剩余 '+CONF_TTL+'s</span>':'')+'</div>'+
+        '<div class="step-note">'+esc(s.note)+'</div>'+
+      '</div>'+
+    '</div>';
+  }).join('') : '<div class="empty">暂无调用。用下方动作按钮发起一次 agent_api 调用。</div>';
+
+  // 动作条
+  $('#actRow').innerHTML = RULES.map(r=>{
+    const dis = r.level===2 ? ' lv2' : '';
+    return '<button class="act-btn'+dis+'" data-act="'+r.name+'">'+r.name+
+      '<span class="lv">L'+r.level+'</span></button>';
+  }).join('');
+  $$('#actRow .act-btn').forEach(b=>b.onclick=()=>call(b.dataset.act, false));
+}
+
+function renderInspector(){
+  const g = guardState();
+  const el = $('#insGuard');
+  el.textContent = g;
+  el.className = 'guard ' + (g==='READY'?'ready':g==='CONFIRM'?'confirm':'stopped');
+  const chain = chainOK();
+  $('#insGuardSub').textContent = 'AOS SEC v0.1 ' + (st.tripped?'TRIPPED':'armed') +
+    ' audit=' + pad(st.seq,3) + ' ' + (chain?'ok':'BAD');
+
+  // pending
+  const p = st.pending;
+  $('#insPendAct').textContent = p ? p.action : 'none';
+  $('#insPendFp').textContent = p ? '0x'+p.fp : '—';
+  $('#insPendLeft').textContent = p ? Math.max(0, Math.ceil(p.deadline - st.vt)) + 's' : '—';
+  $('#insPendAgo').textContent = p ? 'CONFIRM' : '';
+
+  // audit
+  $('#insSeq').textContent = pad(st.seq,3);
+  $('#insLast').textContent = auditLast();
+  const ce = $('#insChain');
+  ce.textContent = chain ? 'chain OK' : 'chain BROKEN';
+  ce.style.color = chain ? 'var(--dim2)' : 'var(--bad)';
+
+  // quota
+  const winLeft = st.quotas.info.used ? Math.max(0, Math.ceil(60 - (st.vt - st.quotas.info.winStart))) : 0;
+  $('#insWin').textContent = winLeft ? winLeft + 's 后重置' : '';
+  $('#quotaList').innerHTML = RULES.map(r=>{
+    const q = st.quotas[r.name];
+    const pct = clamp(q.used / r.quota * 100, 0, 100);
+    const cls = pct >= 100 ? 'bad' : pct >= 70 ? 'warn' : '';
+    return '<div class="qrow">'+
+      '<div class="qtop"><span class="n">'+r.name+'</span><span>'+q.used+'/'+r.quota+'</span></div>'+
+      '<div class="qbar"><i class="'+cls+'" style="width:'+pct+'%"></i></div>'+
+    '</div>';
+  }).join('');
+
+  // cooldown
+  const cdLeft = st.cooldownUntil ? Math.max(0, st.cooldownUntil - st.vt) : 0;
+  const cdc = $('#cdChip');
+  if(cdLeft > 0){
+    cdc.className = 'chip c-deny'; cdc.innerHTML = '<i></i>冷却中';
+    $('#cdBig').className = 'cd';
+    $('#cdBig').textContent = cdLeft.toFixed(1) + 's';
+    $('#cdNote').textContent = '期间所有调用一律 DENIED，且不写审计 · 拒绝计数 ' + st.denyStreak + ' / 3';
+  }else{
+    cdc.className = 'chip c-idle'; cdc.innerHTML = '<i></i>未触发';
+    $('#cdBig').className = 'cd idle';
+    $('#cdBig').textContent = '连续拒绝 < 3 次不会冷却';
+    $('#cdNote').textContent = '拒绝计数：' + st.denyStreak + ' / 3';
+  }
+
+  // backoff
+  const b = st.backoff;
+  $('#bfSw').className = 'sw' + (b.enabled?' on':'');
+  const left = b.retryAt ? Math.max(0, b.retryAt - st.vt) : 0;
+  $('#bfLeft').textContent = b.retryAt
+    ? '第 '+b.attempt+' 次退避 · '+b.action+' · 剩余 '+left.toFixed(1)+'s'
+    : (b.exhausted ? '已达最大重试 5 次，停止自动重试' : '—');
+  $('#bfNote').innerHTML = '客户端侧策略：DENIED 后按 <b>1s → 2s → 4s → 8s → 16s</b> 退避，最多 5 次。' +
+    (b.enabled?'':'<br><span style="color:var(--warn)">已关闭：DENIED 后不再自动重试</span>');
+}
+
+function renderModal(){
+  const wrap = $('#pendingModal');
+  if(!st.pending){ wrap.classList.add('hide'); return; }
+  wrap.classList.remove('hide');
+  $('#modalAction').textContent = st.pending.action;
+  $('#modalFp').textContent = 'fp = ' + st.pending.fp;
+  $('#modalCaller').textContent = 'caller agent / sid ' + st.pending.sid;
+}
+
+/* ---------- 白名单 ---------- */
+function renderWhitelist(){
+  $('#wlChips').innerHTML = st.whitelist.map(a=>{
+    const r = RULES.find(x=>x.name===a);
+    return '<span class="wchip">'+a+'<span class="lv">L'+(r?r.level:'?')+'</span>'+
+      '<button data-del="'+a+'" title="移除">×</button></span>';
+  }).join('');
+  $$('#wlChips button').forEach(b=>b.onclick=()=>{
+    st.whitelist = st.whitelist.filter(x=>x!==b.dataset.del);
+    render(); toast('已移出白名单：' + b.dataset.del + '（之后的调用会本地 UNKNOWN）');
+  });
+  const tbl = $('#wlTable');
+  if(tbl && !tbl.dataset.done){
+    tbl.innerHTML = '<thead><tr><th>action</th><th>level</th><th>语义</th><th>配额 / 60s</th><th>白名单</th></tr></thead><tbody>'+
+      RULES.map(r=>'<tr data-r="'+r.name+'"><td>'+r.name+'</td><td>'+r.level+'</td><td>'+LV[r.level]+
+        '</td><td>'+r.quota+'</td><td class="wl-in">—</td></tr>').join('')+'</tbody>';
+    tbl.dataset.done = '1';
+  }
+  RULES.forEach(r=>{
+    const cell = $('#wlTable tr[data-r="'+r.name+'"] .wl-in');
+    if(cell) cell.innerHTML = st.whitelist.indexOf(r.name)>=0
+      ? '<span style="color:var(--ok)">✓ 上送</span>'
+      : '<span style="color:var(--dim2)">— 拦截</span>';
+  });
+}
+
+function addWhitelist(name){
+  name = (name||'').trim();
+  if(!name) return;
+  const msg = $('#wlMsg');
+  if(st.whitelist.indexOf(name) >= 0){ msg.style.color='var(--dim2)'; msg.textContent = '已在白名单：' + name; return; }
+  const rule = RULES.find(r=>r.name===name);
+  if(!rule){
+    msg.style.color = 'var(--warn)';
+    msg.textContent = 'UNKNOWN：规则表无「'+name+'」。加入也没有意义——内核会以 caller "?" 记一条 DENIED(x)。';
+    return;
+  }
+  st.whitelist.push(name);
+  msg.style.color = 'var(--ok)';
+  msg.textContent = '已加入：'+name+'（L'+rule.level+' · '+LV[rule.level]+' · 配额 '+rule.quota+'/60s）';
+  render();
+}
+
+/* ---------- 人类控制台 ---------- */
+function renderHuman(){
+  const g = guardState();
+  const hg = $('#hGuard');
+  hg.textContent = g;
+  hg.style.color = g==='READY'?'var(--ok)':g==='CONFIRM'?'var(--warn)':'var(--bad)';
+  const chain = chainOK();
+  $('#hGuardSub').textContent = 'AOS SEC v0.1 ' + (st.tripped?'TRIPPED':'armed') +
+    ' audit=' + pad(st.seq,3) + ' ' + (chain?'ok':'BAD');
+
+  const p = st.pending;
+  $('#hPendBody').innerHTML = p
+    ? '<div class="pa">'+esc(p.action)+'</div>'+
+      '<div class="mono" style="font-size:11px;color:#80a0c0">fp = '+p.fp+' · 来源 caller agent / sid '+p.sid+
+      ' · 剩余 '+Math.max(0,Math.ceil(p.deadline-st.vt))+'s</div>'+
+      '<div class="kbdrow"><span style="color:#80e0a0">[Y] / Enter = Allow</span>'+
+      '<span style="color:#e08080">[N] / Esc = Deny</span></div>'+
+      '<div class="h-note">本页不提供 Allow / Deny 按钮：确认框由内核绘制，只认物理键盘。'+
+      '鼠标点击在这里也不代表人类意志——这正是防提示词注入的关键。</div>'
+    : '<div class="mono" style="color:var(--dim2);font-size:12px">none · 当前没有待人类裁决的请求</div>'+
+      '<div class="h-note">level 2（reboot / shutdown）被调用时会在这里出现，并同时在 agent 控制台弹出模态框。</div>';
+
+  $('#hStream').innerHTML = st.audit.length
+    ? st.audit.slice().reverse().map(e=>
+        '<div class="srow"><span class="sq">s'+pad(e.seq)+'</span>'+
+        '<span>'+esc(e.caller)+':'+esc(e.action)+' <span style="color:var(--dim2)">fp '+pad(e.fp,4)+'</span></span>'+
+        '<span class="'+(e.ok?'ok':'no')+'">'+(e.ok?'ok':'x')+'</span>'+
+        '<span style="color:var(--dim2)">'+((e.hash>>>0).toString(16).slice(-3))+'</span></div>').join('')
+    : '<div class="srow"><span class="sq">—</span><span>审计为空</span><span></span><span></span></div>';
+
+  $('#hStreamFoot').textContent = 'seq ' + pad(st.seq,3) + ' · chain ' + (chain?'OK':'BROKEN') +
+    ' · 审计为记录，不阻止调用；阻止靠权限等级';
+
+  const hr = $('#hRules');
+  if(hr) hr.innerHTML = '<thead><tr><th>action</th><th>level</th><th>语义</th><th>配额 / 60s</th><th>已用</th></tr></thead><tbody>'+
+    RULES.map(r=>{
+      const q = st.quotas[r.name];
+      return '<tr class="'+(q.used>=r.quota?'bad':'')+'"><td>'+r.name+'</td><td>'+r.level+'</td><td>'+LV[r.level]+
+        '</td><td>'+r.quota+'</td><td>'+q.used+'</td></tr>';
+    }).join('')+'</tbody>';
+}
+
+/* ---------- 屏幕 ---------- */
+function screen(name){
+  ['loading','fatal','console','human'].forEach(n=>{
+    $('#scr-'+n).classList.toggle('hide', n!==name);
+  });
+  if(name==='human') renderHuman();
+}
+
+function toast(msg){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.remove('hide');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=>t.classList.add('hide'), 2600);
+}
+
+/* ---------- 启动自检 ---------- */
+const BOOT_STEPS = [
+  '探测内核 agent_api 入口（唯一受控入口）',
+  '读取策略引擎版本 AOS SEC v0.1',
+  '载入规则表 6 条（info/open/close/reboot/shutdown/ai）',
+  '建立受控会话（MAX_SESS 8）',
+  '校验审计链（FNV-1a 链值）',
+  '挂接 PENDING 仲裁通道（只认物理键盘）'
+];
+let bootTimer = null;
+function runBoot(){
+  screen('loading');
+  fatalCause = null;
+  const box = $('#bootSteps');
+  box.innerHTML = BOOT_STEPS.map((s,i)=>'<div class="bstep" data-i="'+i+'"><span class="tick">✓</span><span>'+s+'</span></div>').join('');
+  $('#bootBar').style.width = '0%';
+  let i = 0;
+  clearInterval(bootTimer);
+  const tick = ()=>{
+    if(i>0){
+      const prev = box.querySelector('.bstep[data-i="'+(i-1)+'"]');
+      if(prev){ prev.classList.add('done'); }
+    }
+    if(i >= BOOT_STEPS.length){
+      clearInterval(bootTimer);
+      $('#bootStatus').textContent = '就绪 · 6/6';
+      $('#bootBar').style.width = '100%';
+      setTimeout(()=>{ if($('#scr-loading').classList.contains('hide')===false) enterConsole(); }, 320);
+      return;
+    }
+    const cur = box.querySelector('.bstep[data-i="'+i+'"]');
+    if(cur){ cur.classList.add('on'); }
+    $('#bootStatus').textContent = '正在执行：' + BOOT_STEPS[i];
+    i++;
+    $('#bootBar').style.width = Math.round(i/BOOT_STEPS.length*100) + '%';
+  };
+  tick();
+  bootTimer = setInterval(tick, 330);
+}
+function enterConsole(){
+  clearInterval(bootTimer);
+  if(!st.sessions.length) secSid('agent');
+  screen('console');
+  render();
+}
+
+/* ---------- 初始化数据 ---------- */
+function seed(){
+  // 历史线程（静态，均为已终结状态）
+  st.threads = [
+    {id:'T-07', title:'beta1 冒烟回归', meta:'agent', steps:[
+      {ts:'00:04', action:'info',  caller:'agent', fp:'0A17', code:'OK',    ms:3, note:'level 0 · 只读观察，直接执行（1）'},
+      {ts:'00:09', action:'open',  caller:'agent', fp:'1B2C', code:'OK',    ms:5, note:'level 1 · 可逆调整，直接执行，窗口已打开'},
+      {ts:'00:17', action:'ai',    caller:'agent', fp:'77D0', code:'OK',    ms:2, note:'level 0 · 安全状态查询'},
+      {ts:'00:26', action:'reboot',caller:'agent', fp:'5E3D', code:'OK',    ms:2, note:'人类已放行：审计记 human:reboot ok'}
+    ]},
+    {id:'T-06', title:'白名单收敛', meta:'agent', steps:[
+      {ts:'01:02', action:'fs_delete', caller:'agent', fp:'9C31', code:'UNKNOWN', ms:0, note:'本地白名单拦截，未上送内核'},
+      {ts:'01:05', action:'open',      caller:'agent', fp:'31A8', code:'DENIED',  ms:2, note:'60s 窗口配额用尽 30/30 → 拒绝并记审计（x）'},
+      {ts:'01:11', action:'close',     caller:'agent', fp:'44E2', code:'OK',      ms:2, note:'level 1 · 可逆调整，直接执行'}
+    ]},
+    {id:'T-05', title:'急停演练', meta:'operator', steps:[
+      {ts:'02:40', action:'reboot', caller:'agent', fp:'B001', code:'DENIED', ms:2, note:'急停锁存：规则判断之前直接拒绝（不弹确认框）'},
+      {ts:'02:44', action:'info',   caller:'agent', fp:'C112', code:'DENIED', ms:1, note:'急停期间连只读动作也拒绝——锁存是全通道的'}
+    ]}
+  ];
+  st.active = 0;
+  // 审计种子
+  auditAdd('agent','info',fnv('info')&0xFFFF,1);
+  auditAdd('agent','open',fnv('open')&0xFFFF,1);
+  auditAdd('agent','ai',fnv('ai')&0xFFFF,1);
+  auditAdd('human','reboot',fnv('reboot')&0xFFFF,1);
+  auditAdd('?','fs_delete',fnv('fs_delete')&0xFFFF,0);
+  auditAdd('agent','close',fnv('close')&0xFFFF,1);
+  secSid('agent');
+  secSid('operator');
+}
+
+/* ---------- 时钟 ---------- */
+let last = performance.now();
+function loop(now){
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  if($('#scr-console').classList.contains('hide') === false || !$('#scr-human').classList.contains('hide')){
+    st.vt += dt * st.speed;
+
+    // PENDING 过期
+    if(st.pending && st.vt > st.pending.deadline) expirePending();
+
+    // 冷却结束
+    if(st.cooldownUntil && st.vt >= st.cooldownUntil){ st.cooldownUntil = 0; render(); }
+
+    // 配额窗口滚动
+    RULES.forEach(r=>{
+      const q = st.quotas[r.name];
+      if(q.used > 0 && st.vt - q.winStart >= 60){ q.winStart = st.vt; q.used = 0; render(); }
+    });
+
+    // 退避重试
+    const b = st.backoff;
+    if(b.enabled && b.retryAt && st.vt >= b.retryAt){
+      const act = b.action; b.retryAt = 0;
+      call(act, true);
+    }
+
+    tickUI();
+  }
+  requestAnimationFrame(loop);
+}
+
+function tickUI(){
+  if(st.pending){
+    const left = Math.max(0, Math.ceil(st.pending.deadline - st.vt));
+    const mc = $('#modalCount');
+    if(mc) mc.innerHTML = 'expires in <b>' + pad(left) + '</b>s';
+    const pl = $('#insPendLeft'); if(pl) pl.textContent = left + 's';
+    const sl = $('.js-stepleft');
+    if(sl) sl.textContent = '剩余 ' + left + 's';
+  }
+  const cdLeft = st.cooldownUntil ? Math.max(0, st.cooldownUntil - st.vt) : 0;
+  if(cdLeft > 0){
+    const big = $('#cdBig');
+    if(big && big.classList.contains('cd')) big.textContent = cdLeft.toFixed(1) + 's';
+  }
+  const b = st.backoff;
+  if(b.retryAt){
+    const el = $('#bfLeft');
+    if(el) el.textContent = '第 '+b.attempt+' 次退避 · '+b.action+' · 剩余 '+Math.max(0,b.retryAt-st.vt).toFixed(1)+'s';
+  }
+  if(!$('#scr-human').classList.contains('hide') && st.pending){
+    const hp = $('#hPendBody .mono');
+    if(hp) hp.textContent = hp.textContent.replace(/剩余 \d+s/, '剩余 '+Math.max(0,Math.ceil(st.pending.deadline-st.vt))+'s');
+  }
+}
+
+/* ---------- 事件 ---------- */
+function bind(){
+  // 键盘：PENDING 期间只认 y/n/Enter/Esc，其余全部吞掉
+  document.addEventListener('keydown', e=>{
+    if(st.pending){
+      if(e.key==='y'||e.key==='Y'||e.key==='Enter'){ e.preventDefault(); resolvePending(true); return; }
+      if(e.key==='n'||e.key==='N'||e.key==='Escape'){ e.preventDefault(); resolvePending(false); return; }
+      e.preventDefault();
+      return;
+    }
+    if(e.ctrlKey && e.altKey && (e.key==='k'||e.key==='K')){
+      e.preventDefault(); trip(); return;
+    }
+    if(e.key==='Escape' && !$('#scr-human').classList.contains('hide')){
+      e.preventDefault(); screen('console'); render();
+    }
+  });
+
+  // 点击模态：鼠标被禁用
+  $('#pendingModal').addEventListener('mousedown', e=>{
+    e.preventDefault(); e.stopPropagation();
+    const card = $('#modalCard');
+    card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+  });
+
+  // 顶栏
+  $$('#speedSeg button').forEach(b=>b.onclick=()=>{
+    st.speed = +b.dataset.sp;
+    $$('#speedSeg button').forEach(x=>x.classList.toggle('on', x===b));
+    toast('原型时间加速 ×' + st.speed);
+  });
+  $('#btnHuman').onclick = ()=>{ screen('human'); renderHuman(); };
+  $('#navHuman').onclick = ()=>{ screen('human'); renderHuman(); };
+  $('#humanBack').onclick = ()=>{ screen('console'); render(); };
+  $('#bootSkip').onclick = e=>{ e.preventDefault(); enterConsole(); };
+
+  // 视图切换
+  $$('#navList button[data-view]').forEach(b=>b.onclick=()=>{
+    $$('#navList button[data-view]').forEach(x=>x.classList.toggle('on', x===b));
+    $('#view-thread').classList.toggle('hide', b.dataset.view!=='thread');
+    $('#view-thread').style.display = b.dataset.view==='thread' ? 'flex' : 'none';
+    $('#view-white').classList.toggle('hide', b.dataset.view!=='white');
+    if(b.dataset.view==='white') renderWhitelist();
+  });
+
+  // 自定义动作
+  $('#customAct').addEventListener('keydown', e=>{
+    if(e.key==='Enter' && !st.pending){
+      const v = e.target.value.trim();
+      if(v){ call(v, false); e.target.value=''; }
+    }
+  });
+
+  // 白名单
+  $('#wlAdd').onclick = ()=>{ addWhitelist($('#wlInput').value); $('#wlInput').value=''; };
+  $('#wlInput').addEventListener('keydown', e=>{
+    if(e.key==='Enter'){ addWhitelist(e.target.value); e.target.value=''; }
+  });
+
+  // 退避开关
+  $('#bfSw').onclick = ()=>{
+    st.backoff.enabled = !st.backoff.enabled;
+    if(!st.backoff.enabled){ st.backoff.retryAt = 0; }
+    render();
+  };
+
+  // 人类控制台
+  $('#hVerify').onclick = ()=>{
+    const ok = chainOK();
+    toast(ok ? 'audit: chain OK（seq '+pad(st.seq,3)+'）' : 'audit: CHAIN BROKEN');
+    renderHuman();
+  };
+  $('#hStop').onclick = ()=>{ trip(); renderHuman(); };
+  $('#hResume').onclick = ()=>{ resume(); renderHuman(); };
+  $('#hTamper').onclick = ()=>{
+    if(!st.audit.length){ toast('审计为空'); return; }
+    const e = st.audit[st.audit.length-1];
+    e.ok = e.ok ? 0 : 1;                 // 改结果位，链值不变 → 校验必失败
+    st.tampered = true;
+    toast('已篡改最后一条审计（原型工具）· 下一次调用会 fail-closed');
+    renderHuman(); render();
+  };
+  $('#hFillSess').onclick = ()=>{
+    let i = st.sessions.length;
+    while(st.sessions.length < MAX_SESS){ secSid('app-'+(++i)); }
+    toast('会话表已占满 ' + st.sessions.length + '/8 · 新 caller 会被拒');
+    renderHuman(); render();
+  };
+  $('#fatalCopy').onclick = ()=>{
+    const txt = 'zerocode fatal ' + ($('#fatalCode').textContent) + '\n' +
+      'audit seq=' + pad(st.seq,3) + ' chain=' + (chainOK()?'OK':'BROKEN') + '\n' +
+      st.audit.map(e=>'s'+pad(e.seq)+' '+e.caller+':'+e.action+' '+(e.ok?'ok':'x')).join('\n');
+    if(navigator.clipboard) navigator.clipboard.writeText(txt).then(()=>toast('诊断已复制'),()=>toast('复制失败，请手动选择文本'));
+    else toast('复制不可用，请手动选择文本');
+  };
+  $('#fatalRestart').onclick = ()=>{
+    reset();
+    runBoot();
+  };
+}
+
+function reset(){
+  st.vt = 0; st.tripped = false; st.pending = null; st.pendingStep = null;
+  st.denyStreak = 0; st.cooldownUntil = 0;
+  st.audit = []; st.seq = 0; st.chain = 2166136261>>>0; st.tampered = false;
+  st.sessions = []; st.whitelist = ['info','open','close','reboot','shutdown','ai'];
+  st.backoff = {enabled:true, attempt:0, retryAt:0, action:null, exhausted:false};
+  RULES.forEach(r=>st.quotas[r.name]={winStart:0, used:0});
+  st.threads = [{id:'T-01', title:'新会话', meta:'agent · 0 步', steps:[]}];
+  st.active = 0; fatalCause = null;
+  $('#pendingModal').classList.add('hide');
+}
+
+/* ---------- 启动 ---------- */
+seed();
+bind();
+runBoot();
+requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>
