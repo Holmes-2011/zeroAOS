@@ -25,7 +25,7 @@
 	<array>
 		<dict>
 			<key>Identifier</key>
-			<string>3DE83FE7-79CB-480C-83A3-B7004011E71E</string>
+			<string>873555A6-0522-4F02-8771-4B8C5C22030B</string>
 			<key>ImageName</key>
 			<string>disk.qcow2</string>
 			<key>ImageType</key>
@@ -43,11 +43,11 @@
 		<key>IconCustom</key>
 		<false/>
 		<key>Name</key>
-		<string>zeroAOS beta1 1080p</string>
+		<string>zeroAOS beta1 1440x1080</string>
 		<key>Notes</key>
-		<string>zeroAOS beta1 原生 1920x1080 桌面：std VGA，1 vCPU，128MB 内存。</string>
+		<string>zeroAOS beta1 原生 1440x1080（4:3）桌面：std VGA，1 vCPU，128MB 内存。</string>
 		<key>UUID</key>
-		<string>9FFCB428-D1DD-40E5-A1CA-6E3A981564D0</string>
+		<string>B8A5F12C-B5E2-4F5D-8010-6FC2E8B73BD4</string>
 	</dict>
 	<key>Input</key>
 	<dict>

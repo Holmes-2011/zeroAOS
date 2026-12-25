@@ -1,9 +1,9 @@
 #!/bin/bash
-# 直接运行原生 1920x1080 版 beta1：不需要编译，镜像已在本目录。
-# 用法：bash run-1080p.sh   （或 QEMU=/path/to/qemu-system-x86_64 bash run-1080p.sh）
+# 直接运行原生 1440x1080（4:3）版 beta1：不需要编译，镜像已在本目录。
+# 用法：bash run-1440x1080.sh   （或 QEMU=/path/to/qemu-system-x86_64 bash run-1440x1080.sh）
 set -e
 DIR="$(cd "$(dirname "$0")" && pwd)"
-IMG="$DIR/zeroaos-beta1-1080p-os-image.bin"
+IMG="$DIR/zeroaos-beta1-1440x1080-os-image.bin"
 [ -f "$IMG" ] || { echo "缺少镜像：$IMG"; exit 1; }
 
 QEMU="${QEMU:-$(command -v qemu-system-x86_64 2>/dev/null || command -v qemu-i386 2>/dev/null || true)}"
